@@ -62,6 +62,8 @@ export type BundleItem = {
   bundleId: string;
   itemId: string;
   quantity: number;
+  itemName: string;
+  itemUnit: string;
 };
 
 export type BundleMediaStatus = "pending" | "ready" | "failed" | "deleted";

@@ -5,24 +5,14 @@ import { Package, Boxes, ShoppingCart, AlertTriangle, Clock, ShoppingBag, Trendi
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HeroBanner } from "@/components/ui/hero-banner";
-import { useItems } from "@/hooks/useItems";
-import { useBundles } from "@/hooks/useBundles";
 import { useOrders } from "@/hooks/useOrders";
 import { useAdminSummary } from "@/hooks/useAdminSummary";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { LOW_STOCK_THRESHOLD } from "@/components/catalog/StockIndicator";
+import { STATUS_CONFIG } from "@/components/orders/OrderStatusBadge";
 import { formatDate } from "@/lib/utils/date";
 import { cn } from "@/lib/utils";
 import type { User } from "@/types";
-
-const ORDER_STATUS_COLORS: Record<string, string> = {
-  pending: "bg-amber-100 text-amber-800",
-  confirmed: "bg-blue-100 text-blue-800",
-  packed: "bg-indigo-100 text-indigo-800",
-  shipped: "bg-purple-100 text-purple-800",
-  done: "bg-[#6A4636]/10 text-[#6A4636]",
-  cancelled: "bg-red-100 text-red-800",
-};
 
 interface DashboardClientProps {
   user: User;
@@ -93,26 +83,21 @@ function MetricCard({
 
 export function DashboardClient({ user }: DashboardClientProps) {
   const isAdmin = user.role === "admin";
-  const { items, isLoading: itemsLoading } = useItems({ limit: 100 });
-  const { bundles, isLoading: bundlesLoading } = useBundles({ limit: 100 });
-  const { orders, isLoading: ordersLoading } = useOrders({ limit: 50 });
-  const { data: summary, isLoading: summaryLoading } = useAdminSummary();
-  const { data: company } = useCompanyProfile();
+  const { orders, isLoading: ordersLoading } = useOrders({ limit: isAdmin ? 5 : 50 });
+  const { data: summary, isLoading: summaryLoading } = useAdminSummary({ enabled: isAdmin });
+  const { data: company } = useCompanyProfile({ enabled: !isAdmin });
 
-  // For admin: use accurate counts from the summary endpoint.
-  // For regular users: derive counts from their own fetched lists.
-  const totalItems = isAdmin ? (summary?.totalItems ?? items.length) : items.length;
-  const totalBundles = isAdmin ? (summary?.totalBundles ?? bundles.length) : bundles.length;
+  const totalItems = summary?.totalItems ?? 0;
+  const totalBundles = summary?.totalBundles ?? 0;
   const totalOrders = isAdmin ? (summary?.totalOrders ?? orders.length) : orders.length;
   const pendingOrdersCount = isAdmin
-    ? (summary?.pendingOrders ?? orders.filter((o) => o.status === "pending").length)
+    ? (summary?.pendingOrders ?? 0)
     : orders.filter((o) => o.status === "pending").length;
 
-  const metricsLoading = isAdmin
-    ? summaryLoading
-    : itemsLoading || bundlesLoading || ordersLoading;
+  const metricsLoading = isAdmin ? summaryLoading : ordersLoading;
 
-  const lowStockItems = items.filter((i) => i.availableStock <= LOW_STOCK_THRESHOLD);
+  const lowStockCount = summary?.lowStockItems ?? 0;
+  const lowStockThreshold = summary?.lowStockThreshold ?? LOW_STOCK_THRESHOLD;
   const recentOrders = orders.slice(0, 5);
 
   const greeting = () => {
@@ -205,46 +190,33 @@ export function DashboardClient({ user }: DashboardClientProps) {
             </div>
           </CardHeader>
           <CardContent>
-            {itemsLoading ? (
+            {summaryLoading ? (
               <div className="space-y-2">
-                {[...Array(4)].map((_, i) => (
+                {[...Array(2)].map((_, i) => (
                   <Skeleton key={i} className="h-9 w-full" />
                 ))}
               </div>
-            ) : lowStockItems.length === 0 ? (
+            ) : lowStockCount === 0 ? (
               <div className="flex flex-col items-center py-8 text-center">
                 <TrendingUp className="h-8 w-8 text-[#6A4636]/60 mb-2" />
                 <p className="text-sm font-medium text-[#6A4636]">All items are well-stocked</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  No items below {LOW_STOCK_THRESHOLD} units
+                  No items below {lowStockThreshold} units
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-border">
-                {lowStockItems.slice(0, 6).map((item) => (
-                  <li key={item.id} className="py-2.5 flex items-center justify-between gap-2">
-                    <Link
-                      href={`/catalog/items/${item.id}`}
-                      className="text-sm font-medium hover:text-forest transition-colors truncate"
-                    >
-                      {item.name}
-                    </Link>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs text-muted-foreground">{item.unit}</span>
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                          item.availableStock <= 0
-                            ? "bg-red-100 text-red-800"
-                            : "bg-amber-100 text-amber-800"
-                        )}
-                      >
-                        {item.availableStock} avail
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex flex-col items-center py-8 text-center">
+                <AlertTriangle className="h-8 w-8 text-amber-500 mb-2" />
+                <p className="text-sm font-medium">
+                  {lowStockCount} item{lowStockCount === 1 ? "" : "s"} at or below {lowStockThreshold} units
+                </p>
+                <Link
+                  href="/catalog/items"
+                  className="mt-2 text-xs text-forest hover:underline font-medium"
+                >
+                  Review catalog →
+                </Link>
+              </div>
             )}
           </CardContent>
         </Card>}
@@ -299,11 +271,11 @@ export function DashboardClient({ user }: DashboardClientProps) {
                       </div>
                       <span
                         className={cn(
-                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize shrink-0",
-                          ORDER_STATUS_COLORS[order.status] ?? "bg-muted text-muted-foreground"
+                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium shrink-0",
+                          STATUS_CONFIG[order.status]?.className ?? "bg-muted text-muted-foreground"
                         )}
                       >
-                        {order.status}
+                        {STATUS_CONFIG[order.status]?.label ?? order.status}
                       </span>
                     </Link>
                   </li>

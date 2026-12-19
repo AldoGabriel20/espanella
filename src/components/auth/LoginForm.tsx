@@ -3,38 +3,40 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
+import { LoginRequestSchema } from "@/lib/api/schemas";
+import { cn } from "@/lib/utils";
 
-type FormState = {
-  email: string;
-  password: string;
-};
+type LoginValues = z.infer<typeof LoginRequestSchema>;
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const resetSuccess = searchParams.get("reset") === "success";
 
-  const [form, setForm] = React.useState<FormState>({ email: "", password: "" });
   const [error, setError] = React.useState<string | null>(null);
-  const [loading, setLoading] = React.useState(false);
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  }
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(LoginRequestSchema),
+    defaultValues: { email: "", password: "" },
+  });
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function onSubmit(values: LoginValues) {
     setError(null);
-    setLoading(true);
-
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(values),
       });
 
       const data = await res.json();
@@ -44,7 +46,6 @@ export function LoginForm() {
         return;
       }
 
-      // Fetch the current user to determine role-based redirect destination
       const meRes = await fetch("/api/auth/me");
       if (meRes.ok) {
         const user = await meRes.json();
@@ -55,13 +56,11 @@ export function LoginForm() {
       router.refresh();
     } catch {
       setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       {resetSuccess && (
         <Alert>
           <p className="text-sm">
@@ -82,15 +81,16 @@ export function LoginForm() {
         </label>
         <Input
           id="email"
-          name="email"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
-          required
-          value={form.email}
-          onChange={handleChange}
-          disabled={loading}
+          disabled={isSubmitting}
+          className={cn(errors.email && "border-red-400")}
+          {...register("email")}
         />
+        {errors.email && (
+          <p className="text-xs text-destructive">{errors.email.message}</p>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -110,19 +110,20 @@ export function LoginForm() {
         </div>
         <Input
           id="password"
-          name="password"
           type="password"
           autoComplete="current-password"
           placeholder="••••••••"
-          required
-          value={form.password}
-          onChange={handleChange}
-          disabled={loading}
+          disabled={isSubmitting}
+          className={cn(errors.password && "border-red-400")}
+          {...register("password")}
         />
+        {errors.password && (
+          <p className="text-xs text-destructive">{errors.password.message}</p>
+        )}
       </div>
 
-      <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? "Signing in…" : "Sign in"}
+      <Button type="submit" className="w-full" disabled={isSubmitting}>
+        {isSubmitting ? "Signing in…" : "Sign in"}
       </Button>
 
       <p className="text-center text-sm text-muted-foreground">

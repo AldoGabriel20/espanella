@@ -79,11 +79,11 @@ describe("RegisterRequestSchema", () => {
 
 describe("CreateItemRequestSchema", () => {
   it("accepts valid item data", () => {
-    valid(CreateItemRequestSchema, { name: "Premium Dates", stock: 100, unit: "box" });
+    valid(CreateItemRequestSchema, { name: "Premium Dates", stock: 100, unit: "box", price: 150000 });
   });
 
   it("accepts zero stock", () => {
-    valid(CreateItemRequestSchema, { name: "New Item", stock: 0, unit: "kg" });
+    valid(CreateItemRequestSchema, { name: "New Item", stock: 0, unit: "kg", price: 0 });
   });
 
   it("rejects negative stock", () => {

@@ -3,55 +3,48 @@
  *
  * All token storage is server-side only via HttpOnly, Secure, SameSite=Lax cookies.
  * Client components never receive raw token values.
+ *
+ * Cookie names/options live in session-refresh.ts so Edge middleware can
+ * set the same cookies without importing next/headers.
  */
 
 import { cookies } from "next/headers";
+import {
+  ACCESS_EXPIRY_COOKIE,
+  ACCESS_TOKEN_COOKIE,
+  ACCESS_TOKEN_MAX_AGE,
+  REFRESH_TOKEN_COOKIE,
+  REFRESH_TOKEN_MAX_AGE,
+  parseExpiry,
+  sessionCookieBase,
+  type TokenPair,
+} from "@/lib/auth/session-refresh";
 
-// Cookie names
-const ACCESS_TOKEN_COOKIE = "lz_access_token";
-const REFRESH_TOKEN_COOKIE = "lz_refresh_token";
-const ACCESS_EXPIRY_COOKIE = "lz_access_exp";
+export type { TokenPair };
 
 const isProd = process.env.NODE_ENV === "production";
 
-// Max cookie ages in seconds
-const ACCESS_TOKEN_MAX_AGE = 60 * 60 * 24; // 1 day (aligned with backend default)
-const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 days (aligned with backend refresh token TTL)
-
-export type TokenPair = {
-  accessToken: string;
-  refreshToken: string;
-  /** Unix timestamp (seconds) when the access token expires */
-  accessExpiresAt: number;
-};
-
 /**
  * Write access + refresh tokens into secure HttpOnly cookies.
+ * Must only be called from Route Handlers, Server Actions, or middleware —
+ * Next 14 throws if this runs during a Server Component render.
  */
 export function setSessionCookies(tokens: TokenPair): void {
   const cookieStore = cookies();
+  const base = sessionCookieBase(isProd);
 
   cookieStore.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: "lax",
-    path: "/",
+    ...base,
     maxAge: ACCESS_TOKEN_MAX_AGE,
   });
 
   cookieStore.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: "lax",
-    path: "/",
+    ...base,
     maxAge: REFRESH_TOKEN_MAX_AGE,
   });
 
   cookieStore.set(ACCESS_EXPIRY_COOKIE, String(tokens.accessExpiresAt), {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: "lax",
-    path: "/",
+    ...base,
     maxAge: REFRESH_TOKEN_MAX_AGE,
   });
 }
@@ -92,8 +85,5 @@ export function clearSessionCookies(): void {
  * Returns null if absent or unparseable.
  */
 export function getAccessTokenExpiry(): number | null {
-  const raw = cookies().get(ACCESS_EXPIRY_COOKIE)?.value;
-  if (!raw) return null;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) ? parsed : null;
+  return parseExpiry(cookies().get(ACCESS_EXPIRY_COOKIE)?.value);
 }

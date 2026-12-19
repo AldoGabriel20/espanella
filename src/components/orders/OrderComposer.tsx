@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Trash2, Package, Boxes, AlertCircle, Info } from "lucide-react";
+import { Trash2, Package, Boxes, AlertCircle, Info, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,14 +14,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useItems } from "@/hooks/useItems";
 import { useBundles } from "@/hooks/useBundles";
 import { useCreateOrder } from "@/hooks/useOrders";
 import { formatIDR } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
-import type { Item } from "@/types";
-import type { Bundle } from "@/types";
 
 // ─── Zod schema ───────────────────────────────────────────────────────────────
 
@@ -45,6 +44,8 @@ const OrderFormSchema = z.object({
 
 type OrderFormValues = z.infer<typeof OrderFormSchema>;
 
+const PICKER_LIMIT = 20;
+
 // ─── Today's date as YYYY-MM-DD for min attribute ────────────────────────────
 
 function todayString() {
@@ -57,18 +58,21 @@ interface LineRowProps {
   index: number;
   form: ReturnType<typeof useForm<OrderFormValues>>;
   onRemove: () => void;
-  items: Item[];
-  bundles: Bundle[];
   isAdmin: boolean;
 }
 
-function LineRow({ index, form, onRemove, items, bundles, isAdmin }: LineRowProps) {
+function LineRow({ index, form, onRemove, isAdmin }: LineRowProps) {
   const { register, control, setValue, watch, formState } = form;
+  const [pickerQuery, setPickerQuery] = useState("");
   const type = watch(`lines.${index}.type`);
   const sourceId = watch(`lines.${index}.sourceId`);
+  const lineName = watch(`lines.${index}.name`);
   const quantity = watch(`lines.${index}.quantity`) || 0;
   const unitPrice = watch(`lines.${index}.unitPrice`) || 0;
   const lineTotal = quantity * unitPrice;
+  const search = pickerQuery.trim() || undefined;
+  const { items } = useItems({ limit: PICKER_LIMIT, search });
+  const { bundles } = useBundles({ limit: PICKER_LIMIT, search });
 
   const errors = formState.errors.lines?.[index];
 
@@ -131,10 +135,24 @@ function LineRow({ index, form, onRemove, items, bundles, isAdmin }: LineRowProp
         <Label htmlFor={`source-${index}`}>
           {type === "item" ? "Select item" : "Select bundle"}
         </Label>
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Input
+            value={pickerQuery}
+            onChange={(e) => setPickerQuery(e.target.value)}
+            placeholder={type === "item" ? "Search items…" : "Search bundles…"}
+            className="pl-8 mb-2"
+          />
+        </div>
         <Controller
           name={`lines.${index}.sourceId`}
           control={control}
-          render={() => (
+          render={() => {
+            const inList =
+              type === "item"
+                ? items.some((i) => i.id === sourceId)
+                : bundles.some((b) => b.id === sourceId);
+            return (
             <select
               id={`source-${index}`}
               value={sourceId}
@@ -145,6 +163,9 @@ function LineRow({ index, form, onRemove, items, bundles, isAdmin }: LineRowProp
               )}
             >
               <option value="">— Select {type === "item" ? "an item" : "a bundle"} —</option>
+              {sourceId && !inList && (
+                <option value={sourceId}>{lineName || sourceId}</option>
+              )}
               {type === "item"
                 ? items.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -157,7 +178,8 @@ function LineRow({ index, form, onRemove, items, bundles, isAdmin }: LineRowProp
                     </option>
                   ))}
             </select>
-          )}
+            );
+          }}
         />
         {errors?.sourceId && (
           <p className="text-xs text-red-500">{errors.sourceId.message}</p>
@@ -245,8 +267,6 @@ function LineRow({ index, form, onRemove, items, bundles, isAdmin }: LineRowProp
 
 export function OrderComposer({ isAdmin }: { isAdmin: boolean }) {
   const router = useRouter();
-  const { items, isLoading: itemsLoading } = useItems({ limit: 200 });
-  const { bundles, isLoading: bundlesLoading } = useBundles({ limit: 200 });
   const createOrder = useCreateOrder();
 
   const form = useForm<OrderFormValues>({
@@ -292,8 +312,6 @@ export function OrderComposer({ isAdmin }: { isAdmin: boolean }) {
       // error surfaced via createOrder.error
     }
   }
-
-  const catalogLoading = itemsLoading || bundlesLoading;
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -444,34 +462,26 @@ export function OrderComposer({ isAdmin }: { isAdmin: boolean }) {
           <div className="flex items-center justify-between flex-wrap gap-3">
             <CardTitle className="text-base">Order Lines</CardTitle>
             <div className="flex gap-2">
-              {catalogLoading ? (
-                <Skeleton className="h-9 w-36" />
-              ) : (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => addLine("item")}
-                    disabled={!items?.length}
-                    className="gap-1.5"
-                  >
-                    <Package className="h-4 w-4" />
-                    Add Item
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => addLine("bundle")}
-                    disabled={!bundles?.length}
-                    className="gap-1.5"
-                  >
-                    <Boxes className="h-4 w-4" />
-                    Add Bundle
-                  </Button>
-                </>
-              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => addLine("item")}
+                className="gap-1.5"
+              >
+                <Package className="h-4 w-4" />
+                Add Item
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => addLine("bundle")}
+                className="gap-1.5"
+              >
+                <Boxes className="h-4 w-4" />
+                Add Bundle
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -487,13 +497,12 @@ export function OrderComposer({ isAdmin }: { isAdmin: boolean }) {
           )}
 
           {fields.length === 0 ? (
-            <div className="flex flex-col items-center py-10 text-center border-2 border-dashed rounded-lg">
-              <Info className="h-8 w-8 text-muted-foreground/30 mb-2" />
-              <p className="text-sm text-muted-foreground">No order lines yet</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Use the buttons above to add direct items or bundles
-              </p>
-            </div>
+            <EmptyState
+              icon={Info}
+              title="No order lines yet"
+              description="Use the buttons above to add direct items or bundles"
+              className="min-h-[180px] py-10"
+            />
           ) : (
             <div className="space-y-3">
               {fields.map((field, index) => (
@@ -502,8 +511,6 @@ export function OrderComposer({ isAdmin }: { isAdmin: boolean }) {
                   index={index}
                   form={form}
                   onRemove={() => remove(index)}
-                  items={items}
-                  bundles={bundles}
                   isAdmin={isAdmin}
                 />
               ))}

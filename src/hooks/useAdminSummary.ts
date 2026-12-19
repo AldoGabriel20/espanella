@@ -15,10 +15,11 @@ async function fetchAdminSummary(): Promise<AdminSummary> {
   return res.json();
 }
 
-export function useAdminSummary() {
+export function useAdminSummary(opts?: { enabled?: boolean }) {
   return useQuery<AdminSummary>({
     queryKey: ["admin", "summary"],
     queryFn: fetchAdminSummary,
     staleTime: 60_000, // 1 minute
+    enabled: opts?.enabled ?? true,
   });
 }

@@ -37,12 +37,24 @@ function adaptUser(raw: MeResponse): User {
  * Returns the current authenticated User, or null if no session exists.
  * Transparently refreshes on 401 (handled inside apiFetch).
  */
+function isNextRedirect(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "digest" in err &&
+    typeof (err as { digest: unknown }).digest === "string" &&
+    (err as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+  );
+}
+
 export async function getSession(): Promise<User | null> {
   if (!hasSession()) return null;
   try {
     const data = await apiFetch<MeResponse>("/auth/me");
     return adaptUser(data);
-  } catch {
+  } catch (err) {
+    // redirect() throws NEXT_REDIRECT — must not be swallowed as "no session".
+    if (isNextRedirect(err)) throw err;
     return null;
   }
 }

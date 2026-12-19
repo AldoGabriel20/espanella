@@ -3,7 +3,7 @@
  *
  * These tests verify that raw backend responses (PascalCase and snake_case)
  * are correctly normalized into the frontend's camelCase model types,
- * and that computed fields like availableStock are correct.
+ * and that availableStock is taken from the backend (no clamp).
  */
 
 import { describe, it, expect } from "vitest";
@@ -17,8 +17,6 @@ import {
   adaptOrderItem,
   adaptInvoice,
   adaptStockMovement,
-  joinBundleItemNames,
-  buildItemMap,
 } from "@/lib/api/adapters";
 import type { RawItem, RawBundle, RawOrder } from "@/lib/api/schemas";
 
@@ -63,6 +61,8 @@ const rawBundleItem = {
   BundleID: "bundle-1",
   ItemID: "item-1",
   Quantity: 3,
+  ItemName: "Premium Dates",
+  ItemUnit: "box",
 };
 
 const rawBundle: RawBundle = {
@@ -163,16 +163,14 @@ describe("adaptItem", () => {
     expect(item.updatedAt).toBe(NOW);
   });
 
-  it("computes availableStock = stock - reservedStock", () => {
-    const item = adaptItem(rawItem);
-    expect(item.stock).toBe(100);
-    expect(item.reservedStock).toBe(30);
+  it("uses AvailableStock from the backend", () => {
+    const item = adaptItem({ ...rawItem, AvailableStock: 70 });
     expect(item.availableStock).toBe(70);
   });
 
-  it("clamps availableStock to 0 when reservedStock exceeds stock", () => {
-    const item = adaptItem(rawItemOversold);
-    expect(item.availableStock).toBe(0);
+  it("does not clamp oversold stock", () => {
+    const item = adaptItem({ ...rawItemOversold, AvailableStock: -5 });
+    expect(item.availableStock).toBe(-5);
   });
 
   it("adaptItemList maps over an array", () => {
@@ -200,6 +198,8 @@ describe("adaptBundle", () => {
       bundleId: "bundle-1",
       itemId: "item-1",
       quantity: 3,
+      itemName: "Premium Dates",
+      itemUnit: "box",
     });
   });
 
@@ -215,6 +215,8 @@ describe("adaptBundle", () => {
       bundleId: "bundle-1",
       itemId: "item-1",
       quantity: 3,
+      itemName: "Premium Dates",
+      itemUnit: "box",
     });
   });
 });
@@ -334,45 +336,5 @@ describe("adaptStockMovement", () => {
     };
     const movement = adaptStockMovement(raw);
     expect(movement.orderId).toBeNull();
-  });
-});
-
-// ─── joinBundleItemNames ──────────────────────────────────────────────────────
-
-describe("joinBundleItemNames", () => {
-  const bundle = adaptBundle(rawBundle);
-  const items = adaptItemList([rawItem]);
-  const itemMap = buildItemMap(items);
-
-  it("enriches bundle items with resolved item names", () => {
-    const enriched = joinBundleItemNames(bundle, itemMap);
-    expect(enriched.items[0].itemName).toBe("Premium Dates");
-  });
-
-  it("falls back to itemId when item is not found in catalog", () => {
-    const enriched = joinBundleItemNames(bundle, new Map());
-    expect(enriched.items[0].itemName).toBe("item-1");
-  });
-
-  it("preserves all bundle fields", () => {
-    const enriched = joinBundleItemNames(bundle, itemMap);
-    expect(enriched.id).toBe(bundle.id);
-    expect(enriched.name).toBe(bundle.name);
-    expect(enriched.createdAt).toBe(bundle.createdAt);
-  });
-});
-
-// ─── buildItemMap ─────────────────────────────────────────────────────────────
-
-describe("buildItemMap", () => {
-  it("builds a map keyed by item id", () => {
-    const items = adaptItemList([rawItem]);
-    const map = buildItemMap(items);
-    expect(map.size).toBe(1);
-    expect(map.get("item-1")?.name).toBe("Premium Dates");
-  });
-
-  it("returns empty map for empty array", () => {
-    expect(buildItemMap([]).size).toBe(0);
   });
 });

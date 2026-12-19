@@ -8,21 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useItem } from "@/hooks/useItems";
+import { formatPrice } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
 import type { ItemMedia } from "@/types";
 
 interface ItemDetailClientProps {
   id: string;
   isAdmin: boolean;
-}
-
-function formatPrice(price: number) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(price);
 }
 
 // ─── Media gallery ────────────────────────────────────────────────────────────
@@ -44,7 +36,7 @@ function MediaGallery({ media }: { media: ItemMedia[] }) {
             alt={images[activeIdx]?.altText ?? images[0].altText ?? "Product image"}
             fill
             className="object-contain"
-            unoptimized
+            sizes="(max-width: 768px) 100vw, 50vw"
           />
           {images.length > 1 && (
             <>
@@ -105,7 +97,6 @@ function MediaGallery({ media }: { media: ItemMedia[] }) {
                 width={56}
                 height={56}
                 className="object-cover w-full h-full"
-                unoptimized
               />
             </button>
           ))}

@@ -11,7 +11,6 @@ export async function POST(
     const media = await completeBundleMedia(params.id, {
       storage_bucket: body.storage_bucket,
       storage_path: body.storage_path,
-      public_url: body.public_url,
       media_type: body.media_type,
       mime_type: body.mime_type,
       file_size_bytes: body.file_size_bytes,

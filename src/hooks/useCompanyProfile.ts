@@ -41,12 +41,13 @@ async function putCompanyProfile(body: UpdateBody): Promise<CompanyProfile> {
   return res.json();
 }
 
-export function useCompanyProfile() {
+export function useCompanyProfile(opts?: { enabled?: boolean }) {
   return useQuery({
     queryKey: companyKeys.profile,
     queryFn: fetchCompanyProfile,
     staleTime: 60_000, // company profile rarely changes
     retry: false,
+    enabled: opts?.enabled ?? true,
   });
 }
 

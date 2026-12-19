@@ -17,22 +17,13 @@ import {
 } from "@/components/ui/table";
 import { useBundle } from "@/hooks/useBundles";
 import { useBundleMedia } from "@/hooks/useBundleMedia";
-import { useItems } from "@/hooks/useItems";
+import { formatPrice } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
-import type { BundleMedia, Item } from "@/types";
+import type { BundleMedia } from "@/types";
 
 interface BundleDetailClientProps {
   id: string;
   isAdmin: boolean;
-}
-
-function formatPrice(price: number) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(price);
 }
 
 // ─── Media gallery ────────────────────────────────────────────────────────────
@@ -54,7 +45,7 @@ function MediaGallery({ media }: { media: BundleMedia[] }) {
             alt={images[activeIdx]?.altText ?? images[0].altText ?? "Bundle image"}
             fill
             className="object-contain"
-            unoptimized
+            sizes="(max-width: 768px) 100vw, 50vw"
           />
           {images.length > 1 && (
             <>
@@ -115,7 +106,6 @@ function MediaGallery({ media }: { media: BundleMedia[] }) {
                 width={56}
                 height={56}
                 className="object-cover w-full h-full"
-                unoptimized
               />
             </button>
           ))}
@@ -161,19 +151,9 @@ function DetailSkeleton() {
   );
 }
 
-function buildItemMap(items: Item[]): Map<string, Item> {
-  return new Map(items.map((i) => [i.id, i]));
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
-
 export function BundleDetailClient({ id }: BundleDetailClientProps) {
-  const { data: bundle, isLoading: bundleLoading, isError, error } = useBundle(id);
+  const { data: bundle, isLoading, isError, error } = useBundle(id);
   const { data: mediaItems = [] } = useBundleMedia(id);
-  const { items, isLoading: itemsLoading } = useItems({ limit: 200 });
-
-  const isLoading = bundleLoading || itemsLoading;
-  const itemMap = buildItemMap(items);
 
   if (isLoading) return <DetailSkeleton />;
 
@@ -294,17 +274,16 @@ export function BundleDetailClient({ id }: BundleDetailClientProps) {
               </TableHeader>
               <TableBody>
                 {bundle.items.map((line) => {
-                  const item = itemMap.get(line.itemId);
                   return (
                     <TableRow key={line.id}>
                       <TableCell className="font-medium">
-                        {item?.name ?? (
+                        {line.itemName || (
                           <span className="font-mono text-xs text-muted-foreground">{line.itemId}</span>
                         )}
                       </TableCell>
                       <TableCell>
-                        {item && (
-                          <Badge variant="outline" className="text-xs">{item.unit}</Badge>
+                        {line.itemUnit && (
+                          <Badge variant="outline" className="text-xs">{line.itemUnit}</Badge>
                         )}
                       </TableCell>
                       <TableCell className="text-right tabular-nums font-medium">

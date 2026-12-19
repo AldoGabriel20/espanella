@@ -1,44 +1,53 @@
 "use client";
 
 import * as React from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
+import { LoginRequestSchema } from "@/lib/api/schemas";
+import { cn } from "@/lib/utils";
 
-type Status = "idle" | "loading" | "success" | "error";
+const ForgotSchema = LoginRequestSchema.pick({ email: true });
+type ForgotValues = z.infer<typeof ForgotSchema>;
 
 export function ForgotPasswordForm() {
-  const [email, setEmail] = React.useState("");
-  const [status, setStatus] = React.useState<Status>("idle");
-  const [error, setError] = React.useState<string | null>(null);
+  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [success, setSuccess] = React.useState(false);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-    setStatus("loading");
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ForgotValues>({
+    resolver: zodResolver(ForgotSchema),
+    defaultValues: { email: "" },
+  });
 
+  async function onSubmit(values: ForgotValues) {
+    setServerError(null);
     try {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(values),
       });
 
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error ?? "Something went wrong. Please try again.");
-        setStatus("error");
+        setServerError(data.error ?? "Something went wrong. Please try again.");
         return;
       }
 
-      setStatus("success");
+      setSuccess(true);
     } catch {
-      setError("Something went wrong. Please try again.");
-      setStatus("error");
+      setServerError("Something went wrong. Please try again.");
     }
   }
 
-  if (status === "success") {
+  if (success) {
     return (
       <Alert>
         <p className="text-sm">
@@ -50,10 +59,10 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {error && (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      {serverError && (
         <Alert variant="destructive">
-          <p className="text-sm">{error}</p>
+          <p className="text-sm">{serverError}</p>
         </Alert>
       )}
 
@@ -63,19 +72,20 @@ export function ForgotPasswordForm() {
         </label>
         <Input
           id="email"
-          name="email"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          disabled={status === "loading"}
+          disabled={isSubmitting}
+          className={cn(errors.email && "border-red-400")}
+          {...register("email")}
         />
+        {errors.email && (
+          <p className="text-xs text-destructive">{errors.email.message}</p>
+        )}
       </div>
 
-      <Button type="submit" className="w-full" disabled={status === "loading"}>
-        {status === "loading" ? "Sending…" : "Send Reset Link"}
+      <Button type="submit" className="w-full" disabled={isSubmitting}>
+        {isSubmitting ? "Sending…" : "Send Reset Link"}
       </Button>
     </form>
   );

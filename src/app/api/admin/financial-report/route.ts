@@ -12,8 +12,12 @@ const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080/api/v1";
 
 async function fetchWithAuth(path: string, token: string): Promise<Response> {
   return fetch(`${BACKEND_URL}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "X-Request-ID": crypto.randomUUID(),
+    },
     cache: "no-store",
+    signal: AbortSignal.timeout(Number(process.env.BFF_TIMEOUT_LONG_MS ?? 65_000)),
   });
 }
 
@@ -22,9 +26,13 @@ async function refreshAccessToken(): Promise<string | null> {
   if (!rt) return null;
   const res = await fetch(`${BACKEND_URL}/auth/refresh`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "X-Request-ID": crypto.randomUUID(),
+    },
     body: JSON.stringify({ refresh_token: rt }),
     cache: "no-store",
+    signal: AbortSignal.timeout(Number(process.env.BFF_TIMEOUT_MS ?? 20_000)),
   });
   if (!res.ok) return null;
   const data = await res.json();

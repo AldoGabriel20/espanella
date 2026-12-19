@@ -3,73 +3,47 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
+import { RegisterRequestSchema } from "@/lib/api/schemas";
+import { cn } from "@/lib/utils";
 
-type FormState = {
-  name: string;
-  email: string;
-  password: string;
-};
-
-type FieldError = Partial<Record<keyof FormState, string>>;
-
-function validate(form: FormState): FieldError {
-  const errors: FieldError = {};
-  if (!form.name.trim()) errors.name = "Full name is required";
-  if (!form.email.trim()) errors.email = "Email is required";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-    errors.email = "Enter a valid email address";
-  if (!form.password) errors.password = "Password is required";
-  else if (form.password.length < 8)
-    errors.password = "Password must be at least 8 characters";
-  return errors;
-}
+type RegisterValues = z.infer<typeof RegisterRequestSchema>;
 
 export function RegisterForm() {
   const router = useRouter();
-  const [form, setForm] = React.useState<FormState>({
-    name: "",
-    email: "",
-    password: "",
-  });
-  const [fieldErrors, setFieldErrors] = React.useState<FieldError>({});
   const [error, setError] = React.useState<string | null>(null);
-  const [loading, setLoading] = React.useState(false);
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    // Clear field error on change
-    if (fieldErrors[name as keyof FormState]) {
-      setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
-    }
-  }
+  const {
+    register,
+    handleSubmit,
+    setError: setFieldError,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterValues>({
+    resolver: zodResolver(RegisterRequestSchema),
+    defaultValues: { name: "", email: "", password: "" },
+  });
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function onSubmit(values: RegisterValues) {
     setError(null);
-
-    const errors = validate(form);
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-
-    setLoading(true);
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(values),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
         if (res.status === 409) {
-          setFieldErrors({ email: "An account with this email already exists" });
+          setFieldError("email", {
+            message: "An account with this email already exists",
+          });
         } else {
           setError(data.error ?? "Registration failed. Please try again.");
         }
@@ -80,13 +54,11 @@ export function RegisterForm() {
       router.refresh();
     } catch {
       setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       {error && (
         <Alert variant="destructive">
           <p className="text-sm">{error}</p>
@@ -99,18 +71,15 @@ export function RegisterForm() {
         </label>
         <Input
           id="name"
-          name="name"
           type="text"
           autoComplete="name"
           placeholder="Your full name"
-          required
-          value={form.name}
-          onChange={handleChange}
-          disabled={loading}
-          aria-invalid={Boolean(fieldErrors.name)}
+          disabled={isSubmitting}
+          className={cn(errors.name && "border-red-400")}
+          {...register("name")}
         />
-        {fieldErrors.name && (
-          <p className="text-xs text-destructive">{fieldErrors.name}</p>
+        {errors.name && (
+          <p className="text-xs text-destructive">{errors.name.message}</p>
         )}
       </div>
 
@@ -120,18 +89,15 @@ export function RegisterForm() {
         </label>
         <Input
           id="email"
-          name="email"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
-          required
-          value={form.email}
-          onChange={handleChange}
-          disabled={loading}
-          aria-invalid={Boolean(fieldErrors.email)}
+          disabled={isSubmitting}
+          className={cn(errors.email && "border-red-400")}
+          {...register("email")}
         />
-        {fieldErrors.email && (
-          <p className="text-xs text-destructive">{fieldErrors.email}</p>
+        {errors.email && (
+          <p className="text-xs text-destructive">{errors.email.message}</p>
         )}
       </div>
 
@@ -144,23 +110,20 @@ export function RegisterForm() {
         </label>
         <Input
           id="password"
-          name="password"
           type="password"
           autoComplete="new-password"
           placeholder="Min. 8 characters"
-          required
-          value={form.password}
-          onChange={handleChange}
-          disabled={loading}
-          aria-invalid={Boolean(fieldErrors.password)}
+          disabled={isSubmitting}
+          className={cn(errors.password && "border-red-400")}
+          {...register("password")}
         />
-        {fieldErrors.password && (
-          <p className="text-xs text-destructive">{fieldErrors.password}</p>
+        {errors.password && (
+          <p className="text-xs text-destructive">{errors.password.message}</p>
         )}
       </div>
 
-      <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? "Creating account…" : "Create account"}
+      <Button type="submit" className="w-full" disabled={isSubmitting}>
+        {isSubmitting ? "Creating account…" : "Create account"}
       </Button>
 
       <p className="text-center text-sm text-muted-foreground">

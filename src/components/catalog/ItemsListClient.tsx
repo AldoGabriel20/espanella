@@ -19,18 +19,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StockBadge } from "@/components/catalog/StockIndicator";
 import { useItems } from "@/hooks/useItems";
 import type { ItemsListParams } from "@/lib/api/items";
+import { formatPrice } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
-
-function formatPrice(price: number) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(price);
-}
 
 export function ItemsListClient() {
   const [offset, setOffset] = useState(0);
@@ -214,7 +206,7 @@ export function ItemsListClient() {
                       alt={item.name}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
-                      unoptimized
+                      sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
                     />
                   ) : (
                     <div className="flex items-center justify-center h-full">

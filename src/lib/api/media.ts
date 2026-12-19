@@ -29,7 +29,6 @@ export type PresignResponse = {
 export type CompleteRequest = {
   storage_bucket: string;
   storage_path: string;
-  public_url: string;
   media_type: "image" | "video";
   mime_type: string;
   file_size_bytes: number;

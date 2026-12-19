@@ -22,6 +22,21 @@ import {
 const BACKEND_URL =
   process.env.BACKEND_URL ?? "http://localhost:8080/api/v1";
 
+// Timeout budget: backend 15s/60s < BFF 20s/65s < typical platform 60–100s.
+const BFF_TIMEOUT_MS = Number(process.env.BFF_TIMEOUT_MS ?? 20_000);
+const BFF_TIMEOUT_LONG_MS = Number(process.env.BFF_TIMEOUT_LONG_MS ?? 65_000);
+
+function bffTimeoutMs(path: string): number {
+  if (path.includes("financial-report") || path.includes("/invoice")) {
+    return BFF_TIMEOUT_LONG_MS;
+  }
+  return BFF_TIMEOUT_MS;
+}
+
+function requestId(): string {
+  return crypto.randomUUID();
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -49,6 +64,11 @@ type RefreshResponse = {
 
 // ─── Refresh logic ───────────────────────────────────────────────────────────
 
+// ponytail: in-process only. Keyed by refresh token so concurrent users
+// on one instance cannot share a flight. Middleware is the primary refresh
+// path; this remains for Route Handler 401s that race the cookie write.
+const refreshInFlight = new Map<string, Promise<string>>();
+
 /**
  * Attempt to refresh the token pair using the stored refresh token.
  * On success, rotates cookies and returns the new access token.
@@ -61,11 +81,26 @@ async function refreshTokens(): Promise<string> {
     redirect("/login");
   }
 
+  const existing = refreshInFlight.get(refreshToken);
+  if (existing) return existing;
+
+  const flight = doRefreshTokens(refreshToken).finally(() => {
+    refreshInFlight.delete(refreshToken);
+  });
+  refreshInFlight.set(refreshToken, flight);
+  return flight;
+}
+
+async function doRefreshTokens(refreshToken: string): Promise<string> {
   const res = await fetch(`${BACKEND_URL}/auth/refresh`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "X-Request-ID": requestId(),
+    },
     body: JSON.stringify({ refresh_token: refreshToken }),
     cache: "no-store",
+    signal: AbortSignal.timeout(BFF_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -103,6 +138,7 @@ export async function apiFetch<T = unknown>(
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
+    "X-Request-ID": (options.headers as Record<string, string> | undefined)?.["X-Request-ID"] ?? requestId(),
     ...(options.headers as Record<string, string>),
   };
 
@@ -115,6 +151,7 @@ export async function apiFetch<T = unknown>(
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     cache: "no-store",
+    signal: options.signal ?? AbortSignal.timeout(bffTimeoutMs(path)),
   });
 
   if (res.status === 401 && !retried) {
@@ -158,10 +195,12 @@ export async function publicFetch<T = unknown>(
     ...options,
     headers: {
       "Content-Type": "application/json",
+      "X-Request-ID": requestId(),
       ...(options.headers as Record<string, string>),
     },
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     cache: "no-store",
+    signal: options.signal ?? AbortSignal.timeout(bffTimeoutMs(path)),
   });
 
   if (!res.ok) {

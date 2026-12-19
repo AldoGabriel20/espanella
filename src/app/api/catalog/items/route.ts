@@ -11,8 +11,9 @@ export async function GET(request: Request) {
     const minPrice = searchParams.get("min_price") ? Number(searchParams.get("min_price")) : undefined;
     const maxPrice = searchParams.get("max_price") ? Number(searchParams.get("max_price")) : undefined;
     const inStock = searchParams.get("in_stock") === "true" ? true : undefined;
+    const search = searchParams.get("search") ?? undefined;
 
-    const items = await getItems({ limit, offset, sortBy, minPrice, maxPrice, inStock });
+    const items = await getItems({ limit, offset, sortBy, minPrice, maxPrice, inStock, search });
     return NextResponse.json(items);
   } catch (err) {
     const { status, message } = normalizeError(err);

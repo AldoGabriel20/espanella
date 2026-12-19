@@ -102,7 +102,6 @@ function BundleMediaCard({
             fill
             className="object-cover"
             sizes="160px"
-            unoptimized
           />
         ) : (
           <div className="flex flex-col items-center justify-center h-full gap-1 text-muted-foreground">
@@ -269,7 +268,6 @@ export function BundleMediaManager({ bundleId }: BundleMediaManagerProps) {
         await complete.mutateAsync({
           storage_bucket: presignResult.storageBucket,
           storage_path: presignResult.storagePath,
-          public_url: presignResult.publicUrl,
           media_type: entry.mediaType,
           mime_type: entry.file.type,
           file_size_bytes: entry.file.size,

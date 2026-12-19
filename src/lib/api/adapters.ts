@@ -7,7 +7,7 @@
  * Mapping summary:
  * - Auth/invoice responses are snake_case → adapt with snake_to_camel field mapping
  * - Item/bundle/order/stock responses are PascalCase → adapt with Pascal_to_camel field mapping
- * - availableStock is computed here: stock - reservedStock
+ * - availableStock comes from the backend (AvailableStock). Fallback: stock - reservedStock, no clamp.
  * - Bundle items NULL guard: backend may return null for the Items array
  * - Invoice URL NULL guard: InvoiceSignedURL may be empty string or null
  */
@@ -93,7 +93,7 @@ export function adaptItem(raw: RawItem): Item {
     description: raw.Description ?? null,
     stock,
     reservedStock,
-    availableStock: Math.max(0, stock - reservedStock),
+    availableStock: raw.AvailableStock ?? stock - reservedStock,
     unit: raw.Unit,
     price: raw.Price ?? 0,
     primaryImageUrl: raw.PrimaryImageURL ?? null,
@@ -117,6 +117,8 @@ export function adaptBundleItem(raw: RawBundleItem): BundleItem {
     bundleId: raw.BundleID,
     itemId: raw.ItemID,
     quantity: raw.Quantity,
+    itemName: raw.ItemName ?? "",
+    itemUnit: raw.ItemUnit ?? "",
   };
 }
 
@@ -152,7 +154,7 @@ export function adaptBundle(raw: RawBundle): Bundle {
     price: raw.Price ?? 0,
     stock,
     reservedStock,
-    availableStock: Math.max(0, stock - reservedStock),
+    availableStock: raw.AvailableStock ?? stock - reservedStock,
     primaryImageUrl: raw.PrimaryImageURL ?? null,
     hasVideo: raw.HasVideo ?? false,
     mediaCount: raw.MediaCount ?? 0,
@@ -280,38 +282,6 @@ export function adaptStockMovementList(
   raws: RawStockMovement[]
 ): StockMovement[] {
   return raws.map(adaptStockMovement);
-}
-
-// ─── Bundle composition join ───────────────────────────────────────────────────
-
-/**
- * Enriches a bundle's items with the resolved item name from the catalog.
- * Call this after both bundle and item catalog data are available.
- */
-export type BundleItemWithName = BundleItem & { itemName: string };
-
-export type BundleWithNames = Omit<Bundle, "items"> & {
-  items: BundleItemWithName[];
-};
-
-export function joinBundleItemNames(
-  bundle: Bundle,
-  itemMap: Map<string, Item>
-): BundleWithNames {
-  return {
-    ...bundle,
-    items: bundle.items.map((bi) => ({
-      ...bi,
-      itemName: itemMap.get(bi.itemId)?.name ?? bi.itemId,
-    })),
-  };
-}
-
-/**
- * Build a lookup map from a list of items. Useful for bundle-name joins.
- */
-export function buildItemMap(items: Item[]): Map<string, Item> {
-  return new Map(items.map((item) => [item.id, item]));
 }
 
 // ─── Fulfillment batches ──────────────────────────────────────────────────────

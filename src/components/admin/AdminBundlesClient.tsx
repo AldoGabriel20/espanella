@@ -2,9 +2,8 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import { Plus, Pencil, Trash2, AlertCircle, PackageOpen, ImageIcon, Search, ChevronDown } from "lucide-react";
+import { Plus, Pencil, Trash2, AlertCircle, PackageOpen, ImageIcon, Search, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -32,6 +31,8 @@ import {
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadingState } from "@/components/ui/loading-state";
 import { BundleForm } from "@/components/admin/BundleForm";
 import type { BundleFormValues } from "@/components/admin/BundleForm";
 import { BundleMediaManager } from "@/components/admin/BundleMediaManager";
@@ -43,7 +44,10 @@ import {
 } from "@/hooks/useBundles";
 import { useItems } from "@/hooks/useItems";
 import { formatDate } from "@/lib/utils/date";
+import { formatPrice } from "@/lib/utils/currency";
 import type { Bundle } from "@/types";
+
+const PAGE_SIZE = 20;
 
 type BundleSortKey = "name_asc" | "name_desc" | "price_asc" | "price_desc" | "stock_asc" | "stock_desc";
 
@@ -72,46 +76,57 @@ export function AdminBundlesClient() {
   // Search & sort
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<BundleSortKey>("name_asc");
+  const [offset, setOffset] = useState(0);
 
   // Bulk selection
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const { bundles, isLoading: bundlesLoading, isError, error } = useBundles({ limit: 200 });
-  const { items, isLoading: itemsLoading } = useItems({ limit: 200 });
+  const apiSortBy =
+    sortKey === "name_desc" || sortKey === "price_asc" || sortKey === "price_desc"
+      ? sortKey
+      : undefined;
+
+  const { bundles, total, isLoading: bundlesLoading, isError, error } = useBundles({
+    limit: PAGE_SIZE,
+    offset,
+    search: search.trim() || undefined,
+    sortBy: apiSortBy,
+  });
+  // Form picker still needs a catalog page (X-08 / E-06).
+  const { items } = useItems({ limit: 200 });
 
   const createBundle = useCreateBundle();
   const updateBundle = useUpdateBundle();
   const deleteBundle = useDeleteBundle();
 
-  const catalogLoading = bundlesLoading || itemsLoading;
+  // ponytail: stock_* has no API sort; reorder the current page only.
+  const displayed = useMemo(() => {
+    if (sortKey === "stock_asc" || sortKey === "stock_desc") {
+      return sortBundles(bundles, sortKey);
+    }
+    return bundles;
+  }, [bundles, sortKey]);
 
-  // ─── Derived list ─────────────────────────────────────────────────────────
-
-  const filteredBundles = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const base = q
-      ? bundles.filter((b) => b.name.toLowerCase().includes(q))
-      : bundles;
-    return sortBundles(base, sortKey);
-  }, [bundles, search, sortKey]);
+  const canPrev = offset > 0;
+  const canNext = offset + bundles.length < total;
 
   // ─── Selection helpers ───────────────────────────────────────────────────
 
   const allFilteredSelected =
-    filteredBundles.length > 0 &&
-    filteredBundles.every((b) => selected.has(b.id));
+    displayed.length > 0 &&
+    displayed.every((b) => selected.has(b.id));
 
   function toggleAll() {
     if (allFilteredSelected) {
       setSelected((prev) => {
         const next = new Set(prev);
-        filteredBundles.forEach((b) => next.delete(b.id));
+        displayed.forEach((b) => next.delete(b.id));
         return next;
       });
     } else {
       setSelected((prev) => {
         const next = new Set(prev);
-        filteredBundles.forEach((b) => next.add(b.id));
+        displayed.forEach((b) => next.add(b.id));
         return next;
       });
     }
@@ -219,11 +234,20 @@ export function AdminBundlesClient() {
           <Input
             placeholder="Search by name…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setOffset(0);
+            }}
             className="pl-8"
           />
         </div>
-        <Select value={sortKey} onValueChange={(v) => setSortKey(v as BundleSortKey)}>
+        <Select
+          value={sortKey}
+          onValueChange={(v) => {
+            setSortKey(v as BundleSortKey);
+            setOffset(0);
+          }}
+        >
           <SelectTrigger className="w-44 gap-1">
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
             <SelectValue />
@@ -251,72 +275,53 @@ export function AdminBundlesClient() {
         )}
       </div>
 
-      {/* Table */}
-      <div className="rounded-lg border bg-card overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-10">
-                <Checkbox
-                  checked={allFilteredSelected}
-                  onCheckedChange={toggleAll}
-                  aria-label="Select all"
-                  disabled={filteredBundles.length === 0}
-                />
-              </TableHead>
-              <TableHead className="w-12" />
-              <TableHead>Bundle Name</TableHead>
-              <TableHead className="hidden sm:table-cell">Price</TableHead>
-              <TableHead className="hidden sm:table-cell">Stock</TableHead>
-              <TableHead className="hidden md:table-cell">Items</TableHead>
-              <TableHead className="hidden md:table-cell">Created</TableHead>
-              <TableHead className="w-20" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {catalogLoading ? (
-              Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell><div className="w-4 h-4 rounded bg-muted animate-pulse" /></TableCell>
-                  <TableCell><Skeleton className="h-10 w-10 rounded" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-40" /></TableCell>
-                  <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
-                  <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-12" /></TableCell>
-                  <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-16" /></TableCell>
-                  <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
-                  <TableCell />
-                </TableRow>
-              ))
-            ) : filteredBundles.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="h-40 text-center">
-                  <div className="flex flex-col items-center gap-3">
-                    <PackageOpen className="h-8 w-8 text-muted-foreground/30" />
-                    <p className="text-sm text-muted-foreground">
-                      {search ? "No bundles match your search" : "No bundles yet"}
-                    </p>
-                    {!search && (
-                      <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
-                        Create your first bundle
-                      </Button>
-                    )}
-                  </div>
-                </TableCell>
+      {bundlesLoading ? (
+        <LoadingState variant="table" rows={5} />
+      ) : displayed.length === 0 ? (
+        <EmptyState
+          icon={PackageOpen}
+          title={search ? "No bundles match your search" : "No bundles yet"}
+          action={
+            !search ? (
+              <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
+                Create your first bundle
+              </Button>
+            ) : undefined
+          }
+          className="min-h-[200px]"
+        />
+      ) : (
+        <div className="rounded-lg border bg-card overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={allFilteredSelected}
+                    onCheckedChange={toggleAll}
+                    aria-label="Select all"
+                    disabled={displayed.length === 0}
+                  />
+                </TableHead>
+                <TableHead className="w-12" />
+                <TableHead>Bundle Name</TableHead>
+                <TableHead className="hidden sm:table-cell">Price</TableHead>
+                <TableHead className="hidden sm:table-cell">Stock</TableHead>
+                <TableHead className="hidden md:table-cell">Items</TableHead>
+                <TableHead className="hidden md:table-cell">Created</TableHead>
+                <TableHead className="w-20" />
               </TableRow>
-            ) : (
-              filteredBundles.map((bundle) => {
+            </TableHeader>
+            <TableBody>
+              {displayed.map((bundle) => {
                 const preview = bundle.items
                   .slice(0, 3)
-                  .map((bi) => {
-                    const item = items.find((it) => it.id === bi.itemId);
-                    return `${item?.name ?? bi.itemId} ×${bi.quantity}`;
-                  })
+                  .map((bi) => `${bi.itemName || bi.itemId} ×${bi.quantity}`)
                   .join(", ");
                 const overflow = bundle.items.length > 3 ? ` +${bundle.items.length - 3} more` : "";
 
                 return (
                   <TableRow key={bundle.id} className="group">
-                    {/* Checkbox */}
                     <TableCell>
                       <Checkbox
                         checked={selected.has(bundle.id)}
@@ -333,7 +338,6 @@ export function AdminBundlesClient() {
                             fill
                             className="object-cover"
                             sizes="40px"
-                            unoptimized
                           />
                         </div>
                       ) : (
@@ -344,7 +348,7 @@ export function AdminBundlesClient() {
                     </TableCell>
                     <TableCell className="font-medium">{bundle.name}</TableCell>
                     <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
-                      {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(bundle.price)}
+                      {formatPrice(bundle.price)}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
                       {bundle.stock}
@@ -386,11 +390,40 @@ export function AdminBundlesClient() {
                     </TableCell>
                   </TableRow>
                 );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {!bundlesLoading && total > 0 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Showing {offset + 1}–{offset + displayed.length}
+            {` of ${total}`} bundles
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!canPrev}
+              onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!canNext}
+              onClick={() => setOffset(offset + PAGE_SIZE)}
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* ── Create Dialog ─────────────────────────────────────────────────── */}
       <Dialog

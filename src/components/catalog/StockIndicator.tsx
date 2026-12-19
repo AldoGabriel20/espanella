@@ -4,10 +4,11 @@ import { cn } from "@/lib/utils";
 
 const LOW_STOCK_THRESHOLD = 5;
 
-type StockLevel = "healthy" | "low" | "out";
+type StockLevel = "healthy" | "low" | "out" | "oversold";
 
 function getStockLevel(available: number): StockLevel {
-  if (available <= 0) return "out";
+  if (available < 0) return "oversold";
+  if (available === 0) return "out";
   if (available <= LOW_STOCK_THRESHOLD) return "low";
   return "healthy";
 }
@@ -26,10 +27,17 @@ export function StockBadge({ available, className }: StockBadgeProps) {
         level === "healthy" && "bg-emerald-100 text-emerald-800",
         level === "low" && "bg-amber-100 text-amber-800",
         level === "out" && "bg-red-100 text-red-800",
+        level === "oversold" && "bg-red-200 text-red-900",
         className
       )}
     >
-      {level === "out" ? "Out of stock" : level === "low" ? "Low stock" : "In stock"}
+      {level === "oversold"
+        ? "Oversold"
+        : level === "out"
+          ? "Out of stock"
+          : level === "low"
+            ? "Low stock"
+            : "In stock"}
     </span>
   );
 }
@@ -69,7 +77,8 @@ export function StockBreakdown({
               "text-2xl font-semibold tabular-nums",
               level === "healthy" && "text-emerald-600",
               level === "low" && "text-amber-600",
-              level === "out" && "text-red-600"
+              level === "out" && "text-red-600",
+              level === "oversold" && "text-red-700"
             )}
           >
             {availableStock}
@@ -89,12 +98,13 @@ export function StockBreakdown({
         <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
           <div
             className={cn(
-              "h-full rounded-full transition-all",
+              "h-full w-full origin-left rounded-full transition-transform",
               level === "healthy" && "bg-emerald-500",
               level === "low" && "bg-amber-500",
-              level === "out" && "bg-red-500"
+              level === "out" && "bg-red-500",
+              level === "oversold" && "bg-red-700"
             )}
-            style={{ width: `${pct * 100}%` }}
+            style={{ transform: `scaleX(${pct})` }}
           />
         </div>
       </div>

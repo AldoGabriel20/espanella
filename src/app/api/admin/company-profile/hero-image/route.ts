@@ -13,9 +13,11 @@ export async function POST(request: Request) {
     const res = await fetch(`${BACKEND_URL}/admin/company-profile/hero-image`, {
       method: "POST",
       headers: {
+        "X-Request-ID": crypto.randomUUID(),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
       body: formData,
+      signal: AbortSignal.timeout(Number(process.env.BFF_TIMEOUT_MS ?? 20_000)),
     });
 
     const body = await res.json().catch(() => ({ message: "Upload failed" }));

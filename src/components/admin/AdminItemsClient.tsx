@@ -2,9 +2,8 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import { Plus, Pencil, Trash2, AlertCircle, Package, ImageIcon, Search, ChevronDown } from "lucide-react";
+import { Plus, Pencil, Trash2, AlertCircle, Package, ImageIcon, Search, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -32,12 +31,18 @@ import {
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadingState } from "@/components/ui/loading-state";
 import { ItemForm } from "@/components/admin/ItemForm";
 import { MediaManager } from "@/components/admin/MediaManager";
 import { useItems, useCreateItem, useUpdateItem, useDeleteItem } from "@/hooks/useItems";
+import type { ItemsListParams } from "@/lib/api/items";
 import { formatDate } from "@/lib/utils/date";
+import { formatPrice } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
 import type { Item } from "@/types";
+
+const PAGE_SIZE = 20;
 
 type ItemSortKey = "name_asc" | "name_desc" | "price_asc" | "price_desc" | "stock_asc" | "stock_desc";
 
@@ -91,29 +96,41 @@ export function AdminItemsClient() {
   // Search & sort
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<ItemSortKey>("name_asc");
+  const [offset, setOffset] = useState(0);
 
   // Bulk selection
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const { items, isLoading, isError, error } = useItems({ limit: 200 });
+  const apiSortBy: ItemsListParams["sortBy"] =
+    sortKey === "name_desc" || sortKey === "price_asc" || sortKey === "price_desc"
+      ? sortKey
+      : undefined;
+
+  const { items, total, isLoading, isError, error } = useItems({
+    limit: PAGE_SIZE,
+    offset,
+    search: search.trim() || undefined,
+    sortBy: apiSortBy,
+  });
   const createItem = useCreateItem();
   const updateItem = useUpdateItem();
   const deleteItem = useDeleteItem();
 
-  // ─── Derived list ─────────────────────────────────────────────────────────
+  // ponytail: stock_* has no API sort; reorder the current page only.
+  const displayed = useMemo(() => {
+    if (sortKey === "stock_asc" || sortKey === "stock_desc") {
+      return sortItems(items, sortKey);
+    }
+    return items;
+  }, [items, sortKey]);
 
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const base = q
-      ? items.filter((i) => i.name.toLowerCase().includes(q))
-      : items;
-    return sortItems(base, sortKey);
-  }, [items, search, sortKey]);
+  const canPrev = offset > 0;
+  const canNext = offset + items.length < total;
 
   // ─── Selection helpers ──────────────────────────────────────────────────
 
   const allFilteredSelected =
-    filteredItems.length > 0 && filteredItems.every((i) => selected.has(i.id));
+    displayed.length > 0 && displayed.every((i) => selected.has(i.id));
 
   function toggleItem(id: string) {
     setSelected((prev) => {
@@ -128,20 +145,20 @@ export function AdminItemsClient() {
     if (allFilteredSelected) {
       setSelected((prev) => {
         const next = new Set(prev);
-        filteredItems.forEach((i) => next.delete(i.id));
+        displayed.forEach((i) => next.delete(i.id));
         return next;
       });
     } else {
       setSelected((prev) => {
         const next = new Set(prev);
-        filteredItems.forEach((i) => next.add(i.id));
+        displayed.forEach((i) => next.add(i.id));
         return next;
       });
     }
   }
 
   const selectedCount = Array.from(selected).filter((id) =>
-    filteredItems.some((i) => i.id === id)
+    displayed.some((i) => i.id === id)
   ).length;
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
@@ -168,7 +185,7 @@ export function AdminItemsClient() {
   }
 
   async function handleBulkDelete() {
-    const ids = Array.from(selected).filter((id) => filteredItems.some((i) => i.id === id));
+    const ids = Array.from(selected).filter((id) => displayed.some((i) => i.id === id));
     for (const id of ids) {
       await deleteItem.mutateAsync(id);
     }
@@ -208,11 +225,20 @@ export function AdminItemsClient() {
           <Input
             placeholder="Search items…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setOffset(0);
+            }}
             className="pl-8"
           />
         </div>
-        <Select value={sortKey} onValueChange={(v) => setSortKey(v as ItemSortKey)}>
+        <Select
+          value={sortKey}
+          onValueChange={(v) => {
+            setSortKey(v as ItemSortKey);
+            setOffset(0);
+          }}
+        >
           <SelectTrigger className="w-44 gap-1">
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
             <SelectValue />
@@ -240,60 +266,45 @@ export function AdminItemsClient() {
         )}
       </div>
 
-      {/* Table */}
-      <div className="rounded-lg border bg-card overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-10">
-                <Checkbox
-                  checked={allFilteredSelected}
-                  onCheckedChange={toggleSelectAll}
-                  aria-label="Select all"
-                  disabled={filteredItems.length === 0}
-                />
-              </TableHead>
-              <TableHead className="w-12"></TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead className="hidden sm:table-cell">Unit</TableHead>
-              <TableHead>Available Stock</TableHead>
-              <TableHead className="hidden md:table-cell">Price</TableHead>
-              <TableHead className="hidden md:table-cell">Created</TableHead>
-              <TableHead className="w-20" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: 6 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell><Skeleton className="h-4 w-4" /></TableCell>
-                  <TableCell><div className="w-8 h-8 rounded bg-muted animate-pulse" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-36" /></TableCell>
-                  <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-12" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-28" /></TableCell>
-                  <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
-                  <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
-                  <TableCell />
-                </TableRow>
-              ))
-            ) : filteredItems.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="h-40 text-center">
-                  <div className="flex flex-col items-center gap-3">
-                    <Package className="h-8 w-8 text-muted-foreground/30" />
-                    <p className="text-sm text-muted-foreground">
-                      {search ? `No items matching "${search}"` : "No items yet"}
-                    </p>
-                    {!search && (
-                      <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
-                        Add your first item
-                      </Button>
-                    )}
-                  </div>
-                </TableCell>
+      {isLoading ? (
+        <LoadingState variant="table" rows={6} />
+      ) : displayed.length === 0 ? (
+        <EmptyState
+          icon={Package}
+          title={search ? `No items matching "${search}"` : "No items yet"}
+          action={
+            !search ? (
+              <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
+                Add your first item
+              </Button>
+            ) : undefined
+          }
+          className="min-h-[200px]"
+        />
+      ) : (
+        <div className="rounded-lg border bg-card overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={allFilteredSelected}
+                    onCheckedChange={toggleSelectAll}
+                    aria-label="Select all"
+                    disabled={displayed.length === 0}
+                  />
+                </TableHead>
+                <TableHead className="w-12"></TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead className="hidden sm:table-cell">Unit</TableHead>
+                <TableHead>Available Stock</TableHead>
+                <TableHead className="hidden md:table-cell">Price</TableHead>
+                <TableHead className="hidden md:table-cell">Created</TableHead>
+                <TableHead className="w-20" />
               </TableRow>
-            ) : (
-              filteredItems.map((item) => (
+            </TableHeader>
+            <TableBody>
+              {displayed.map((item) => (
                 <TableRow
                   key={item.id}
                   className={cn(
@@ -308,7 +319,6 @@ export function AdminItemsClient() {
                       aria-label={`Select ${item.name}`}
                     />
                   </TableCell>
-                  {/* Thumbnail */}
                   <TableCell>
                     <div className="w-8 h-8 rounded overflow-hidden bg-muted flex items-center justify-center shrink-0">
                       {item.primaryImageUrl ? (
@@ -318,7 +328,6 @@ export function AdminItemsClient() {
                           width={32}
                           height={32}
                           className="object-cover w-full h-full"
-                          unoptimized
                         />
                       ) : (
                         <ImageIcon className="h-4 w-4 text-muted-foreground/40" />
@@ -333,7 +342,7 @@ export function AdminItemsClient() {
                     <StockCell item={item} />
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-sm tabular-nums">
-                    {item.price > 0 ? `Rp ${item.price.toLocaleString("id-ID")}` : "—"}
+                    {item.price > 0 ? formatPrice(item.price) : "—"}
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                     {formatDate(item.createdAt)}
@@ -361,11 +370,40 @@ export function AdminItemsClient() {
                     </div>
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {!isLoading && total > 0 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Showing {offset + 1}–{offset + displayed.length}
+            {` of ${total}`} items
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!canPrev}
+              onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!canNext}
+              onClick={() => setOffset(offset + PAGE_SIZE)}
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* ── Create Dialog ─────────────────────────────────────────────────── */}
       <Dialog

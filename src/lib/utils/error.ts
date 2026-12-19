@@ -43,18 +43,19 @@ export function isNotFoundError(err: unknown): boolean {
   return isApiError(err) && err.status === 404;
 }
 
+const GENERIC_SERVER_ERROR = "An unexpected error occurred";
+
+function statusOf(err: object): number | undefined {
+  if ("status" in err && typeof (err as { status: unknown }).status === "number") {
+    return (err as { status: number }).status;
+  }
+}
+
 /**
  * Normalize any thrown value into a `NormalizedError`.
+ * 5xx messages are generic so leaked internals never reach the UI.
  */
 export function normalizeError(err: unknown): NormalizedError {
-  if (err instanceof ApiError) {
-    return {
-      status: err.status,
-      message: err.message,
-      details: err.details ?? undefined,
-    };
-  }
-
   if (err instanceof ZodError) {
     const issues = err.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     return {
@@ -64,16 +65,28 @@ export function normalizeError(err: unknown): NormalizedError {
     };
   }
 
-  if (err instanceof Error) {
+  if (err instanceof ApiError) {
+    if (err.status >= 500) {
+      return { status: err.status, message: GENERIC_SERVER_ERROR };
+    }
     return {
-      status: 500,
+      status: err.status,
       message: err.message,
+      details: err.details ?? undefined,
+    };
+  }
+
+  if (err instanceof Error) {
+    const status = statusOf(err) ?? 500;
+    return {
+      status,
+      message: status >= 500 ? GENERIC_SERVER_ERROR : err.message,
     };
   }
 
   return {
     status: 500,
-    message: "An unexpected error occurred",
+    message: GENERIC_SERVER_ERROR,
   };
 }
 

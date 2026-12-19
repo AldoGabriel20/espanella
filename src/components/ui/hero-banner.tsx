@@ -32,6 +32,7 @@ export function HeroBanner({
 
   useEffect(() => {
     if (!interval || count <= 1) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(next, interval);
     return () => clearInterval(t);
   }, [interval, count, next]);
@@ -103,8 +104,8 @@ export function HeroBanner({
                 key={i}
                 onClick={() => setCurrent(i)}
                 className={cn(
-                  "h-2 rounded-full transition-all",
-                  i === current ? "w-5 bg-white" : "w-2 bg-white/50"
+                  "h-2 w-2 rounded-full origin-left transition-transform",
+                  i === current ? "bg-white scale-x-[2.5]" : "bg-white/50"
                 )}
                 aria-label={`Go to slide ${i + 1}`}
               />

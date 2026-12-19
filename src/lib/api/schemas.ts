@@ -9,6 +9,9 @@
  *
  * These types are INTERNAL to the lib/api layer. UI code consumes only
  * the normalized camelCase types exported from @/types.
+ *
+ * Contract of record (X-12): any backend response-shape change must update
+ * these schemas in the same change. See docs/backend-gap-report.md.
  */
 
 import { z } from "zod";
@@ -87,6 +90,7 @@ export const RawItemSchema = z.object({
   Description: z.string().nullable().default(null),
   Stock: z.number().int().min(0),
   ReservedStock: z.number().int().min(0),
+  AvailableStock: z.number().int().optional(),
   Unit: z.string(),
   Price: z.number().min(0).default(0),
   PrimaryImageURL: z.string().nullable().default(null),
@@ -108,6 +112,8 @@ export const RawBundleItemSchema = z.object({
   BundleID: z.string(),
   ItemID: z.string(),
   Quantity: z.number().int().min(1),
+  ItemName: z.string().optional().default(""),
+  ItemUnit: z.string().optional().default(""),
 });
 export type RawBundleItem = z.infer<typeof RawBundleItemSchema>;
 
@@ -139,6 +145,7 @@ export const RawBundleSchema = z.object({
   Price: z.number().min(0).default(0),
   Stock: z.number().int().min(0).default(0),
   ReservedStock: z.number().int().min(0).default(0),
+  AvailableStock: z.number().int().optional(),
   PrimaryImageURL: z.string().nullable().default(null),
   HasVideo: z.boolean().default(false),
   MediaCount: z.number().int().min(0).default(0),

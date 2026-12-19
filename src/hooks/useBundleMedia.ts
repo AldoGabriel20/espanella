@@ -63,7 +63,6 @@ export function useCompleteBundleMedia(bundleId: string) {
     mutationFn: async (body: {
       storage_bucket: string;
       storage_path: string;
-      public_url: string;
       media_type: "image" | "video";
       mime_type: string;
       file_size_bytes: number;
