@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -24,7 +25,8 @@ const buttonVariants = cva(
       size: {
         default: "h-10 px-4 py-2",
         sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-8",
+        md: "h-11 px-5 py-2",
+        lg: "h-[52px] px-8",
         icon: "h-10 w-10",
       },
     },
@@ -39,17 +41,35 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  /** Fully rounded. Buyer buttons use this (file 06 section 4). */
+  pill?: boolean;
+  /** Shows a spinner, disables the button and keeps its width. */
+  loading?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, pill, loading, children, disabled, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
+    const classes = cn(buttonVariants({ variant, size }), pill && "rounded-full", loading && "relative", className);
+    if (asChild) {
+      return (
+        <Comp className={classes} ref={ref} {...props}>
+          {children}
+        </Comp>
+      );
+    }
     return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
-        {...props}
-      />
+      <Comp className={classes} ref={ref} disabled={disabled || loading} aria-busy={loading || undefined} {...props}>
+        {loading ? (
+          <>
+            {/* The label stays in the layout but hidden, so the width does not change. */}
+            <span className="invisible inline-flex items-center gap-2">{children}</span>
+            <Loader2 className="absolute h-4 w-4 animate-spin" aria-hidden />
+          </>
+        ) : (
+          children
+        )}
+      </Comp>
     );
   }
 );

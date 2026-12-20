@@ -14,7 +14,7 @@ const alertVariants = cva(
         success:
           "border-forest/40 text-forest bg-forest-light/50 [&>svg]:text-forest",
         warning:
-          "border-gold/40 text-gold bg-gold-light/50 [&>svg]:text-gold",
+          "border-gold/40 text-gold-text bg-gold-light/50 [&>svg]:text-gold-text",
         info: "border-border text-muted-foreground bg-muted/30 [&>svg]:text-muted-foreground",
       },
     },

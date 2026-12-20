@@ -94,4 +94,21 @@ export const id = {
     wrongCurrent: "Kata sandi saat ini tidak benar.",
     sameAsCurrent: "Kata sandi baru harus berbeda dari yang lama.",
   },
+  theme: { label: "Tema", light: "Terang", dark: "Gelap", system: "Sistem" },
+
+  ui: {
+    priceNow: "Harga sekarang",
+    priceWas: "Harga normal",
+    sold: (sold: number, quota: number) => `Terjual ${sold} dari ${quota}`,
+    soldOut: "Habis",
+    almostGone: "Hampir habis",
+    qty: "Jumlah",
+    qtyDecrease: "Kurangi jumlah",
+    qtyIncrease: "Tambah jumlah",
+    qtyValue: (n: number) => `Jumlah: ${n}`,
+    onlyLeft: (n: number) => `Hanya tersisa ${n}`,
+    tags: { featured: "Unggulan", new: "Baru", sale: "Diskon" },
+    placeholderHeadline: "Kado dibuat dengan cinta",
+    loading: "Memuat",
+  },
 };

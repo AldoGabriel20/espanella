@@ -12,9 +12,10 @@ const config: Config = {
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: { DEFAULT: "1rem", md: "1.5rem", lg: "2rem" },
+      // Buyer site: max 1200 px (file 06 section 3.5)
       screens: {
-        "2xl": "1400px",
+        "2xl": "1200px",
       },
     },
     extend: {
@@ -57,7 +58,11 @@ const config: Config = {
           DEFAULT: "hsl(var(--gold))",
           foreground: "hsl(var(--gold-foreground))",
           light: "hsl(var(--gold-light))",
+          text: "hsl(var(--gold-text))",
         },
+        success: { DEFAULT: "hsl(var(--success))" },
+        warning: { DEFAULT: "hsl(var(--warning))" },
+        info: { DEFAULT: "hsl(var(--info))" },
         brick: {
           DEFAULT: "hsl(var(--brick))",
           foreground: "hsl(var(--brick-foreground))",
@@ -82,14 +87,20 @@ const config: Config = {
         },
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        sm: "6px",
+        md: "10px",
+        lg: "14px",
+        xl: "24px",
+      },
+      boxShadow: {
+        sm: "var(--shadow-sm)",
+        md: "var(--shadow-md)",
+        lg: "var(--shadow-lg)",
       },
       fontFamily: {
         sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
         mono: ["var(--font-geist-mono)", "monospace"],
-        display: ["var(--font-geist-sans)", "Georgia", "serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
       },
     },
   },

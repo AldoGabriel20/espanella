@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* Warm neutral base — premium operations dashboard */
+    /* Design tokens from file 06 section 3. Values are HSL numbers. */
     --background: 38 30% 97%;
     --foreground: 20 25% 10%;
 
@@ -14,56 +14,65 @@
     --popover: 38 20% 98%;
     --popover-foreground: 20 25% 10%;
 
-    /* Warm rosewood brown — primary brand color (#6A4636) */
+    /* Rosewood brown (#684536) */
     --primary: 18 32% 31%;
     --primary-foreground: 38 30% 95%;
 
-    /* Warm cream — secondary surface */
     --secondary: 38 35% 90%;
     --secondary-foreground: 20 25% 18%;
 
     --muted: 38 20% 92%;
-    --muted-foreground: 20 15% 45%;
+    --muted-foreground: 20 15% 38%;
 
-    /* Brick accent */
+    /* Brick accent: sale price, highlights */
     --accent: 16 55% 42%;
     --accent-foreground: 38 30% 96%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 70% 45%;
     --destructive-foreground: 0 0% 98%;
 
+    --success: 150 55% 24%;
+    --warning: 32 85% 28%;
+    --info: 210 60% 36%;
+
     --border: 35 20% 87%;
-    --input: 35 20% 87%;
+    /* Control borders need 3:1 against the page */
+    --input: 25 10% 55%;
     --ring: 18 32% 31%;
 
     --radius: 0.5rem;
 
-    /* Leuzien brand: muted gold */
+    /* Gold is for fills. Use gold-text for small text on light surfaces. */
     --gold: 42 70% 42%;
-    --gold-foreground: 38 30% 96%;
+    --gold-foreground: 20 25% 10%;
+    --gold-text: 40 80% 27%;
     --gold-light: 42 60% 90%;
 
-    /* Leuzien brand: brick red */
     --brick: 16 55% 42%;
     --brick-foreground: 38 30% 96%;
     --brick-light: 16 40% 92%;
 
-    /* Leuzien brand: rosewood brown (#6A4636) */
     --forest: 18 32% 31%;
     --forest-foreground: 38 30% 95%;
     --forest-light: 18 20% 90%;
 
-    /* Leuzien brand: cream */
     --cream: 38 50% 93%;
     --cream-foreground: 20 25% 18%;
 
-    /* Sidebar theme */
     --sidebar: 18 35% 22%;
     --sidebar-foreground: 38 30% 92%;
     --sidebar-border: 18 25% 38%;
     --sidebar-accent: 18 25% 38%;
     --sidebar-accent-foreground: 38 30% 95%;
     --sidebar-ring: 42 70% 50%;
+
+    /* Image placeholder gradient */
+    --ph-from: var(--cream);
+    --ph-to: var(--secondary);
+
+    --shadow-sm: 0 1px 2px hsl(20 25% 10% / 0.06);
+    --shadow-md: 0 6px 20px hsl(20 25% 10% / 0.08);
+    --shadow-lg: 0 16px 40px hsl(20 25% 10% / 0.12);
   }
 
   .dark {
@@ -76,46 +85,45 @@
     --popover: 20 18% 11%;
     --popover-foreground: 38 25% 90%;
 
-    --primary: 18 32% 50%;
+    --primary: 18 40% 58%;
     --primary-foreground: 20 20% 8%;
 
     --secondary: 20 15% 18%;
     --secondary-foreground: 38 25% 85%;
 
     --muted: 20 15% 16%;
-    --muted-foreground: 20 10% 55%;
+    --muted-foreground: 20 10% 62%;
 
     --accent: 16 50% 55%;
     --accent-foreground: 20 20% 8%;
 
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 68% 62%;
+    --destructive-foreground: 20 20% 8%;
+
+    --success: 150 45% 55%;
+    --warning: 38 85% 60%;
+    --info: 210 70% 68%;
 
     --border: 20 15% 20%;
-    --input: 20 15% 20%;
-    --ring: 18 32% 50%;
+    --input: 20 8% 42%;
+    --ring: 42 65% 55%;
 
     --gold: 42 65% 55%;
     --gold-foreground: 20 20% 8%;
+    --gold-text: 42 65% 55%;
     --gold-light: 42 30% 18%;
 
-    --brick: 16 50% 55%;
-    --brick-foreground: 20 20% 8%;
-    --brick-light: 16 25% 18%;
-
-    --forest: 18 32% 50%;
-    --forest-foreground: 20 20% 8%;
-    --forest-light: 18 20% 22%;
-
     --cream: 38 25% 18%;
-    --cream-foreground: 38 25% 85%;
 
     --sidebar: 20 22% 6%;
-    --sidebar-foreground: 38 25% 88%;
-    --sidebar-border: 20 18% 14%;
-    --sidebar-accent: 20 18% 14%;
-    --sidebar-accent-foreground: 38 25% 88%;
-    --sidebar-ring: 42 65% 50%;
+
+    --ph-from: var(--card);
+    --ph-to: var(--muted);
+
+    /* Dark theme uses a 1 px border instead of shadows */
+    --shadow-sm: 0 0 0 1px hsl(var(--border));
+    --shadow-md: 0 0 0 1px hsl(var(--border));
+    --shadow-lg: 0 0 0 1px hsl(var(--border));
   }
 }
 
@@ -131,6 +139,11 @@
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-display tracking-tight;
+  }
+
+  /* Admin is a calm tool: Geist only (file 06 section 1) */
+  [data-area="admin"] :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
   }
 }
 
