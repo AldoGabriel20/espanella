@@ -1,7 +1,6 @@
 import * as React from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { requireSession } from "@/lib/auth/session";
-import { isAdminRole } from "@/lib/auth/roles";
 
 export default async function DashboardLayout({
   children,
@@ -12,7 +11,7 @@ export default async function DashboardLayout({
   const user = await requireSession();
 
   return (
-    <AppShell role={isAdminRole(user.role) ? "admin" : "user"} userName={user.name}>
+    <AppShell role={user.role} userName={user.name}>
       {children}
     </AppShell>
   );

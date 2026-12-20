@@ -397,4 +397,45 @@ export const en = {
       emailInvalid: "Enter a valid email address.",
     },
   },
+
+  shell: {
+    skip: "Skip to content",
+    menu: "Menu",
+    adminMenu: "Admin",
+    primaryNav: "Primary",
+    toggleSidebar: "Toggle sidebar",
+    more: "More",
+    moreTitle: "More",
+    breadcrumb: "Breadcrumb",
+    detail: "Detail",
+    groups: { sell: "Sell", catalog: "Catalog", money: "Money", site: "Site", admin: "Admin" },
+    labels: {
+      admin: "Admin",
+      dashboard: "Dashboard",
+      orders: "Orders",
+      fulfillment: "Fulfillment",
+      products: "Products",
+      items: "Items",
+      stock: "Stock",
+      financial: "Financial",
+      content: "Content",
+      notifications: "Notifications",
+      account: "Account",
+      about: "About us",
+      new: "New",
+    } as Record<string, string>,
+    nav: { dashboard: "Dashboard", shop: "Belanja", orders: "Orders", fulfillment: "Fulfillment", products: "Products", items: "Items", stock: "Stock", financial: "Financial", content: "Content" },
+  },
+
+  table: {
+    empty: "Nothing here yet.",
+    error: "Could not load this list.",
+    retry: "Try again",
+    requestId: "Request ID",
+    actions: "Actions",
+  },
+
+  toast: { region: "Notifications", close: "Close" },
+
+  confirm: { cancel: "Cancel", confirm: "Confirm" },
 };

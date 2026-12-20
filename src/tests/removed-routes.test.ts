@@ -20,8 +20,8 @@ describe("removed admin routes (T4.5)", () => {
     expect(files.filter((f) => f.text.includes("/admin/bundles")).map((f) => f.p)).toEqual([]);
   });
 
-  it("TC-NAV-01 the admin sidebar, mobile menu and overview link to /admin/products", () => {
-    for (const rel of ["components/layout/Sidebar.tsx", "components/layout/MobileNav.tsx", "app/(dashboard)/admin/page.tsx"]) {
+  it("TC-NAV-01 the admin menu and overview link to /admin/products", () => {
+    for (const rel of ["components/layout/nav-config.ts", "app/(dashboard)/admin/page.tsx"]) {
       expect(readFileSync(join(SRC, rel), "utf8")).toContain("/admin/products");
     }
   });
@@ -41,10 +41,10 @@ describe("removed admin routes (T4.5)", () => {
     expect(files.filter((f) => /AdminBundlesClient|BundleForm|BundleMediaManager/.test(f.text)).map((f) => f.p)).toEqual([]);
   });
 
-  it("TC-NAV-02 no link points at /admin/company and the menus link to /admin/content", () => {
+  it("TC-NAV-02 no link points at /admin/company and the menu links to /admin/content", () => {
     // The old API path /admin/company-profile is a different thing and may still appear.
     expect(files.filter((f) => /\/admin\/company(?![-\w])/.test(f.text)).map((f) => f.p)).toEqual([]);
-    for (const rel of ["components/layout/Sidebar.tsx", "components/layout/MobileNav.tsx", "app/(dashboard)/admin/page.tsx"]) {
+    for (const rel of ["components/layout/nav-config.ts", "app/(dashboard)/admin/page.tsx"]) {
       expect(readFileSync(join(SRC, rel), "utf8")).toContain("/admin/content");
     }
   });
@@ -64,12 +64,10 @@ describe("removed buyer catalog (T5.4)", () => {
     expect(files.filter((f) => f.text.includes("components/catalog")).map((f) => f.p)).toEqual([]);
   });
 
-  it("TC-OLD-02 no link points at /catalog and the buyer menus link to /shop", () => {
+  it("TC-OLD-02 no link points at /catalog and the buyer menu links to /shop", () => {
     // `/api/catalog/...` is the backend path, not a page.
     expect(files.filter((f) => /(?<!api)\/catalog\b/.test(f.text)).map((f) => f.p)).toEqual([]);
-    for (const rel of ["components/layout/Sidebar.tsx", "components/layout/MobileNav.tsx"]) {
-      expect(readFileSync(join(SRC, rel), "utf8")).toMatch(/title: "Belanja",\s+href: "\/shop"/);
-    }
+    expect(readFileSync(join(SRC, "components/layout/nav-config.ts"), "utf8")).toContain('href: "/shop"');
   });
 
   it("TC-OLD-02 each kept hook still has an importer, and the removed one is gone", () => {

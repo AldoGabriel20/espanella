@@ -20,7 +20,7 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <div className={cn("flex items-start justify-between gap-4", className)}>
+    <div className={cn("flex flex-wrap items-start justify-between gap-4", className)}>
       <div className="space-y-1">
         {backHref && (
           <Button

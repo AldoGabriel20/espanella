@@ -1,6 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
-import { Bell, ChevronRight } from "lucide-react";
+import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -11,21 +11,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MobileNav } from "./MobileNav";
-import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { isAdminRole } from "@/lib/auth/roles";
+import type { UserRole } from "@/types";
+import { Breadcrumbs, PageName } from "./Breadcrumbs";
 import { Badge } from "@/components/ui/badge";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { NotificationBell } from "./NotificationBell";
 
-type BreadcrumbItem = {
-  title: string;
-  href?: string;
-};
-
 type TopbarProps = {
-  role?: "user" | "admin";
+  role?: UserRole;
   userName?: string;
-  breadcrumbs?: BreadcrumbItem[];
+  /** Replaces "Detail" for a dynamic segment. */
+  title?: string;
 };
 
 function getInitials(name: string): string {
@@ -37,57 +35,29 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-export function Topbar({
-  role = "user",
-  userName = "User",
-  breadcrumbs = [],
-}: TopbarProps) {
+export function Topbar({ role = "buyer", userName = "User", title }: TopbarProps) {
+  const admin = isAdminRole(role);
   return (
     <header className="sticky top-0 z-30 flex items-center h-14 gap-3 px-4 bg-background border-b border-border">
-      <MobileNav role={role} />
+      <div className="hidden min-w-0 md:block">
+        <Breadcrumbs title={title} />
+      </div>
+      <div className="min-w-0 md:hidden">
+        <PageName title={title} />
+      </div>
 
-      {/* Breadcrumbs */}
-      <nav
-        aria-label="Breadcrumb"
-        className="hidden md:flex items-center gap-1.5 text-sm flex-1"
-      >
-        {breadcrumbs.map((crumb, index) => (
-          <React.Fragment key={index}>
-            {index > 0 && (
-              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-            )}
-            {crumb.href && index < breadcrumbs.length - 1 ? (
-              <Link
-                href={crumb.href}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {crumb.title}
-              </Link>
-            ) : (
-              <span
-                className={cn(
-                  index === breadcrumbs.length - 1
-                    ? "text-foreground font-medium"
-                    : "text-muted-foreground"
-                )}
-              >
-                {crumb.title}
-              </span>
-            )}
-          </React.Fragment>
-        ))}
-      </nav>
-
-      <div className="flex-1 md:flex-none" />
+      <div className="flex-1" />
 
       <div className="flex items-center gap-2">
-        {role === "admin" && (
+        {admin && (
           <Badge variant="forest" className="hidden sm:inline-flex text-xs">
             Admin
           </Badge>
         )}
 
-        {role === "admin" ? (
+        <ThemeToggle />
+
+        {admin ? (
           <NotificationBell />
         ) : (
           <Button
@@ -127,7 +97,7 @@ export function Topbar({
             <DropdownMenuItem asChild>
               <Link href="/dashboard">Dashboard</Link>
             </DropdownMenuItem>
-            {role === "admin" && (
+            {admin && (
               <DropdownMenuItem asChild>
                 <Link href="/admin">Admin Panel</Link>
               </DropdownMenuItem>

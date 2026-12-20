@@ -4,242 +4,103 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Package,
-  PackageOpen,
-  ShoppingBag,
-  Settings,
-  BarChart3,
-  Boxes,
-  ChevronDown,
-  Truck,
-  Wallet,
-  Building2,
-} from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
+import { en } from "@/content/en";
 import { APP_NAME } from "@/lib/utils/app-config";
+import type { UserRole } from "@/types";
+import { isActive, navFor } from "./nav-config";
 
-type NavItem = {
-  title: string;
-  href: string;
-  icon: React.ElementType;
-  badge?: string;
-  children?: NavItem[];
-};
+export const SIDEBAR_KEY = "hl_sidebar";
 
-const userNavItems: NavItem[] = [
-  {
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Belanja",
-    href: "/shop",
-    icon: Package,
-  },
-  {
-    title: "Orders",
-    href: "/orders",
-    icon: ShoppingBag,
-  },
-  {
-    title: "About Us",
-    href: "/about",
-    icon: Building2,
-  },
-];
-
-const adminNavItems: NavItem[] = [
-  {
-    title: "Admin",
-    href: "/admin",
-    icon: Settings,
-    children: [
-      { title: "Overview", href: "/admin", icon: BarChart3 },
-      { title: "Items", href: "/admin/items", icon: Boxes },
-      { title: "Products", href: "/admin/products", icon: PackageOpen },
-      { title: "Orders", href: "/admin/orders", icon: ShoppingBag },
-      { title: "Fulfillment", href: "/admin/fulfillment", icon: Truck },
-      { title: "Stock Audit", href: "/admin/stock", icon: BarChart3 },
-      { title: "Financial", href: "/admin/financial", icon: Wallet },
-      { title: "Content", href: "/admin/content", icon: Building2 },
-    ],
-  },
-];
-
-type SidebarProps = {
-  role?: "user" | "admin";
-  className?: string;
-};
-
-function NavSection({
-  items,
-  pathname,
-}: {
-  items: NavItem[];
-  pathname: string;
-}) {
-  const [expanded, setExpanded] = React.useState<Record<string, boolean>>(() =>
-    items.reduce((acc, item) => {
-      if (
-        item.children?.some(
-          (child) =>
-            pathname === child.href || pathname.startsWith(child.href + "/")
-        )
-      ) {
-        acc[item.href] = true;
-      }
-      return acc;
-    }, {} as Record<string, boolean>)
-  );
-
-  const toggle = (href: string) =>
-    setExpanded((prev) => ({ ...prev, [href]: !prev[href] }));
-
-  return (
-    <ul className="space-y-0.5">
-      {items.map((item) => {
-        const Icon = item.icon;
-        const isActive =
-          pathname === item.href ||
-          (item.href !== "/dashboard" &&
-            item.href !== "/admin" &&
-            pathname.startsWith(item.href));
-        const isExpanded = expanded[item.href];
-
-        if (item.children && item.children.length > 0) {
-          return (
-            <li key={item.href}>
-              <button
-                onClick={() => toggle(item.href)}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                  "text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent",
-                  isActive && "text-sidebar-foreground bg-sidebar-accent"
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="flex-1 text-left">{item.title}</span>
-                {item.badge && (
-                  <Badge variant="gold" className="text-xs px-1.5 py-0">
-                    {item.badge}
-                  </Badge>
-                )}
-                <ChevronDown
-                  className={cn(
-                    "h-4 w-4 shrink-0 transition-transform duration-200",
-                    isExpanded && "rotate-180"
-                  )}
-                />
-              </button>
-              {isExpanded && (
-                <ul className="mt-0.5 space-y-0.5 ml-4 border-l border-sidebar-border pl-3">
-                  {item.children.map((child) => {
-                    const ChildIcon = child.icon;
-                    const isChildActive =
-                      pathname === child.href ||
-                      pathname.startsWith(child.href + "/");
-                    return (
-                      <li key={child.href}>
-                        <Link
-                          href={child.href}
-                          className={cn(
-                            "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
-                            "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent",
-                            isChildActive &&
-                              "text-sidebar-foreground bg-sidebar-accent font-medium"
-                          )}
-                        >
-                          <ChildIcon className="h-4 w-4 shrink-0" />
-                          {child.title}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </li>
-          );
-        }
-
-        return (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                "text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent",
-                isActive && "text-sidebar-foreground bg-sidebar-accent"
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="flex-1">{item.title}</span>
-              {item.badge && (
-                <Badge variant="gold" className="text-xs px-1.5 py-0">
-                  {item.badge}
-                </Badge>
-              )}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-export function Sidebar({ role = "user", className }: SidebarProps) {
+/** Grouped menu for the role. 248 px, or 72 px with icons only. The choice is kept in localStorage. */
+export function Sidebar({ role = "buyer", className }: { role?: UserRole; className?: string }) {
   const pathname = usePathname();
+  const [collapsed, setCollapsed] = React.useState(false);
 
+  // The server cannot know the saved choice, so a collapsed menu paints wide first. ponytail: a cookie would avoid the flash.
+  React.useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem(SIDEBAR_KEY) === "1");
+    } catch {
+      /* storage blocked: stay expanded */
+    }
+  }, []);
+
+  const toggle = () => {
+    setCollapsed((c) => {
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, c ? "0" : "1");
+      } catch {
+        /* storage blocked or full: it still works in memory */
+      }
+      return !c;
+    });
+  };
+
+  const groups = navFor(role);
   return (
     <aside
+      data-collapsed={collapsed || undefined}
       className={cn(
-        "flex flex-col w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border h-full",
+        "flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 motion-reduce:transition-none",
+        collapsed ? "w-[72px]" : "w-[248px]",
         className
       )}
     >
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-5 py-5 border-b border-sidebar-border shrink-0">
-        <Image src="/hachiandlota.png" alt="Hachi & Lota" width={32} height={32} className="rounded-md object-contain" />
-        <div>
-          <span className="font-display font-semibold text-sidebar-foreground tracking-wide text-lg leading-none">
-            {APP_NAME}
-          </span>
-          <p className="text-xs text-sidebar-foreground/50 mt-0.5">
-            Operations
-          </p>
-        </div>
+      <div className={cn("flex shrink-0 items-center gap-3 border-b border-sidebar-border py-4", collapsed ? "justify-center px-2" : "px-5")}>
+        <Image src="/hachiandlota.png" alt={collapsed ? APP_NAME : ""} width={32} height={32} className="rounded-md object-contain" />
+        {!collapsed && <span className="font-display text-lg font-semibold leading-none tracking-wide">{APP_NAME}</span>}
       </div>
 
-      {/* Navigation */}
-      <ScrollArea className="flex-1 px-3 py-4">
-        <div className="space-y-6">
-          <div>
-            <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/40">
-              Workspace
-            </p>
-            <NavSection items={userNavItems} pathname={pathname} />
-          </div>
+      <nav aria-label={role === "buyer" ? en.shell.menu : en.shell.adminMenu} className="flex-1 overflow-y-auto px-3 py-4">
+        <ul className="space-y-5">
+          {groups.map((grp, gi) => (
+            <li key={grp.label ?? gi}>
+              {grp.label && (collapsed ? <hr className="mx-2 mb-2 border-sidebar-border" /> : <h2 className="mb-2 px-3 font-sans text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/60">{grp.label}</h2>)}
+              <ul className="space-y-0.5">
+                {grp.items.map((item) => {
+                  const active = isActive(pathname, item.href);
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        title={collapsed ? item.title : undefined}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                          active && "bg-sidebar-accent text-sidebar-foreground",
+                          collapsed && "justify-center px-0"
+                        )}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className={cn(collapsed && "sr-only")}>{item.title}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-          {role === "admin" && (
-            <div>
-              <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/40">
-                Admin
-              </p>
-              <NavSection items={adminNavItems[0].children!} pathname={pathname} />
-            </div>
+      <div className="shrink-0 border-t border-sidebar-border p-3">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={!collapsed}
+          aria-label={en.shell.toggleSidebar}
+          title={en.shell.toggleSidebar}
+          className={cn(
+            "flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            collapsed && "justify-center px-0"
           )}
-        </div>
-      </ScrollArea>
-
-      {/* Footer */}
-      <div className="px-3 py-3 border-t border-sidebar-border shrink-0">
-        <p className="px-3 text-xs text-sidebar-foreground/30 text-center">
-          v0.1.0
-        </p>
+        >
+          {collapsed ? <PanelLeftOpen className="h-4 w-4" aria-hidden /> : <PanelLeftClose className="h-4 w-4" aria-hidden />}
+        </button>
       </div>
     </aside>
   );
