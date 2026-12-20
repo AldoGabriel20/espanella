@@ -424,7 +424,7 @@ export const en = {
       about: "About us",
       new: "New",
     } as Record<string, string>,
-    nav: { dashboard: "Dashboard", shop: "Belanja", orders: "Orders", customRequests: "Custom requests", fulfillment: "Fulfillment", products: "Products", items: "Items", stock: "Stock", financial: "Financial", content: "Content" },
+    nav: { dashboard: "Dashboard", shop: "Belanja", orders: "Orders", customRequests: "Custom requests", fulfillment: "Fulfillment", products: "Products", items: "Items", stock: "Stock", racks: "Racks", financial: "Financial", content: "Content" },
   },
 
   table: {

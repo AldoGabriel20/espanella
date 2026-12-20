@@ -38,6 +38,7 @@ const ADMIN: (NavGroup & { superOnly?: boolean })[] = [
       { title: n.products, href: "/admin/products", icon: PackageOpen },
       { title: n.items, href: "/admin/items", icon: Boxes },
       { title: n.stock, href: "/admin/stock", icon: Warehouse },
+      { title: n.racks, href: "/admin/racks", icon: Warehouse },
     ],
   },
   { label: g.money, items: [{ title: n.financial, href: "/admin/financial", icon: Banknote }] },
