@@ -103,12 +103,11 @@ export function CartDrawer() {
               <span>{t.subtotal}</span>
               <span>{formatRupiah(cart.subtotal)}</span>
             </div>
-            <Button type="button" pill size="lg" className="w-full" disabled aria-describedby="checkout-soon">
-              {t.checkout}
+            <Button asChild pill size="lg" className="w-full">
+              <Link href="/checkout" onClick={cart.closeDrawer}>
+                {t.checkout}
+              </Link>
             </Button>
-            <p id="checkout-soon" className="text-center text-sm text-muted-foreground">
-              {t.checkoutSoon}
-            </p>
           </div>
         )}
       </SheetContent>

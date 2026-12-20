@@ -325,12 +325,8 @@ describe("cart drawer", () => {
     render(<Harness />);
     await user.click(await screen.findByRole("button", { name: id.public.cartLabel(1) }));
     const d = within(await screen.findByRole("dialog"));
-    const checkout = d.getByRole("button", { name: id.cart.checkout });
-    expect(checkout).toBeDisabled();
-    expect(checkout).toHaveAttribute("aria-describedby", "checkout-soon");
-    expect(d.getByText(id.cart.checkoutSoon)).toHaveAttribute("id", "checkout-soon");
-    await user.click(checkout);
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    const checkout = d.getByRole("link", { name: id.cart.checkout });
+    expect(checkout).toHaveAttribute("href", "/checkout");
   });
 
   it("TC-CRT-08 shows the placeholder for a line without an image", async () => {
