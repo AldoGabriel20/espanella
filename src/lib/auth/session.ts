@@ -10,16 +10,17 @@
 
 import { hasSession } from "@/lib/auth/cookies";
 import { apiFetch } from "@/lib/api/client";
-import type { User } from "@/types";
+import type { User, UserRole } from "@/types";
+import { isAdminRole } from "@/lib/auth/roles";
 
 // Raw backend response from GET /auth/me (snake_case from auth DTO)
 type MeResponse = {
   id: string;
   full_name: string;
   email: string;
-  role: "user" | "admin";
-  created_at: string;
-  updated_at: string;
+  role: UserRole;
+  created_at?: string;
+  updated_at?: string;
 };
 
 function adaptUser(raw: MeResponse): User {
@@ -28,8 +29,8 @@ function adaptUser(raw: MeResponse): User {
     name: raw.full_name,
     email: raw.email,
     role: raw.role,
-    createdAt: raw.created_at,
-    updatedAt: raw.updated_at,
+    createdAt: raw.created_at ?? "",
+    updatedAt: raw.updated_at ?? "",
   };
 }
 
@@ -73,13 +74,13 @@ export async function requireSession(): Promise<User> {
 }
 
 /**
- * Returns the current user. If not admin, redirects to /dashboard.
+ * Returns the current user. If not admin or super admin, redirects to /dashboard.
  * Use in admin-only Server Components and layouts.
  */
 export async function requireAdmin(): Promise<User> {
   const { redirect } = await import("next/navigation");
   const user = await requireSession();
-  if (user.role !== "admin") {
+  if (!isAdminRole(user.role)) {
     redirect("/dashboard");
   }
   return user;

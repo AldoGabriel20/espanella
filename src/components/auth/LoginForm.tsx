@@ -5,134 +5,90 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
-import { LoginRequestSchema } from "@/lib/api/schemas";
-import { cn } from "@/lib/utils";
+import { AuthAlert } from "@/components/auth/AuthAlert";
+import { Field } from "@/components/auth/Field";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { id } from "@/content/id";
+import { failureMessage, postJson } from "@/features/auth/api";
+import { landingFor, safeNext } from "@/features/auth/redirect";
+import { loginSchema, type LoginValues } from "@/features/auth/schemas";
 
-type LoginValues = z.infer<typeof LoginRequestSchema>;
+const t = id.auth;
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const resetSuccess = searchParams.get("reset") === "success";
 
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<{ message: string; requestId?: string } | null>(null);
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
-    resolver: zodResolver(LoginRequestSchema),
+    resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
 
   async function onSubmit(values: LoginValues) {
     setError(null);
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+    const r = await postJson("/api/auth/login", values);
+    if (!r.ok) {
+      setError({
+        message: r.status === 401 ? t.login.badCredentials : failureMessage(r),
+        requestId: r.requestId,
       });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error ?? "Sign in failed. Please try again.");
-        return;
-      }
-
-      const meRes = await fetch("/api/auth/me");
-      if (meRes.ok) {
-        const user = await meRes.json();
-        router.push(user.role === "admin" ? "/admin" : "/dashboard");
-      } else {
-        router.push("/dashboard");
-      }
-      router.refresh();
-    } catch {
-      setError("An unexpected error occurred. Please try again.");
+      return;
     }
+    router.push(safeNext(searchParams.get("next")) ?? landingFor(r.data?.data?.user?.role));
+    router.refresh();
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       {resetSuccess && (
-        <Alert>
-          <p className="text-sm">
-            Password reset successfully. Please sign in with your new password.
-          </p>
+        <Alert variant="success">
+          <p className="text-sm">{t.login.resetSuccess}</p>
         </Alert>
       )}
 
-      {error && (
-        <Alert variant="destructive">
-          <p className="text-sm">{error}</p>
-        </Alert>
-      )}
+      {error && <AuthAlert {...error} />}
 
-      <div className="space-y-2">
-        <label htmlFor="email" className="text-sm font-medium text-foreground">
-          Email
-        </label>
+      <Field name="email" label={t.email} error={errors.email?.message}>
         <Input
-          id="email"
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder={t.emailPlaceholder}
           disabled={isSubmitting}
-          className={cn(errors.email && "border-red-400")}
           {...register("email")}
         />
-        {errors.email && (
-          <p className="text-xs text-destructive">{errors.email.message}</p>
-        )}
-      </div>
+      </Field>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <label
-            htmlFor="password"
-            className="text-sm font-medium text-foreground"
-          >
-            Password
-          </label>
-          <Link
-            href="/forgot-password"
-            className="text-xs text-muted-foreground hover:text-foreground hover:underline"
-          >
-            Forgot password?
-          </Link>
-        </div>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          placeholder="••••••••"
-          disabled={isSubmitting}
-          className={cn(errors.password && "border-red-400")}
-          {...register("password")}
-        />
-        {errors.password && (
-          <p className="text-xs text-destructive">{errors.password.message}</p>
-        )}
+      <Field name="password" label={t.password} error={errors.password?.message}>
+        <PasswordInput autoComplete="current-password" disabled={isSubmitting} {...register("password")} />
+      </Field>
+
+      <div className="text-right">
+        <Link
+          href="/forgot-password"
+          className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+        >
+          {t.login.forgot}
+        </Link>
       </div>
 
       <Button type="submit" className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? "Signing in…" : "Sign in"}
+        {isSubmitting ? t.login.submitting : t.login.submit}
       </Button>
 
       <p className="text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/register"
-          className="text-forest hover:underline font-medium"
-        >
-          Create one
+        {t.login.noAccount}{" "}
+        <Link href="/register" className="text-forest hover:underline font-medium">
+          {t.login.createOne}
         </Link>
       </p>
     </form>

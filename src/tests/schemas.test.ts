@@ -7,8 +7,6 @@
 
 import { describe, it, expect } from "vitest";
 import {
-  LoginRequestSchema,
-  RegisterRequestSchema,
   CreateItemRequestSchema,
   UpdateItemRequestSchema,
   BundleItemInputSchema,
@@ -34,46 +32,6 @@ function invalid(schema: { safeParse: (d: unknown) => { success: boolean } }, da
   const result = schema.safeParse(data);
   expect(result.success).toBe(false);
 }
-
-// ─── LoginRequestSchema ───────────────────────────────────────────────────────
-
-describe("LoginRequestSchema", () => {
-  it("accepts valid credentials", () => {
-    valid(LoginRequestSchema, { email: "user@example.com", password: "password123" });
-  });
-
-  it("rejects malformed email", () => {
-    invalid(LoginRequestSchema, { email: "not-an-email", password: "password123" });
-  });
-
-  it("rejects password shorter than 8 chars", () => {
-    invalid(LoginRequestSchema, { email: "user@example.com", password: "short" });
-  });
-
-  it("accepts password of exactly 8 chars", () => {
-    valid(LoginRequestSchema, { email: "user@example.com", password: "12345678" });
-  });
-});
-
-// ─── RegisterRequestSchema ────────────────────────────────────────────────────
-
-describe("RegisterRequestSchema", () => {
-  it("accepts valid registration data", () => {
-    valid(RegisterRequestSchema, {
-      name: "Aldo Gabriel",
-      email: "aldo@leuzien.id",
-      password: "securepass",
-    });
-  });
-
-  it("rejects empty name", () => {
-    invalid(RegisterRequestSchema, { name: "", email: "a@b.com", password: "pass1234" });
-  });
-
-  it("rejects missing name field", () => {
-    invalid(RegisterRequestSchema, { email: "a@b.com", password: "pass1234" });
-  });
-});
 
 // ─── CreateItemRequestSchema ──────────────────────────────────────────────────
 

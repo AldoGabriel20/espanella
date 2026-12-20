@@ -3,6 +3,7 @@
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { id } from "@/content/id";
 
 export default function AuthError({
   reset,
@@ -13,11 +14,11 @@ export default function AuthError({
   return (
     <EmptyState
       icon={AlertCircle}
-      title="Something went wrong"
-      description="Sign-in could not continue. Try again."
+      title={id.auth.errors.boundaryTitle}
+      description={id.auth.errors.boundaryText}
       action={
         <Button onClick={reset} variant="outline">
-          Try again
+          {id.auth.errors.retry}
         </Button>
       }
     />

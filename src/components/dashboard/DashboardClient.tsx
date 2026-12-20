@@ -5,6 +5,7 @@ import { Package, Boxes, ShoppingCart, AlertTriangle, Clock, ShoppingBag, Trendi
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HeroBanner } from "@/components/ui/hero-banner";
+import { isAdminRole } from "@/lib/auth/roles";
 import { useOrders } from "@/hooks/useOrders";
 import { useAdminSummary } from "@/hooks/useAdminSummary";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
@@ -82,7 +83,7 @@ function MetricCard({
 }
 
 export function DashboardClient({ user }: DashboardClientProps) {
-  const isAdmin = user.role === "admin";
+  const isAdmin = isAdminRole(user.role);
   const { orders, isLoading: ordersLoading } = useOrders({ limit: isAdmin ? 5 : 50 });
   const { data: summary, isLoading: summaryLoading } = useAdminSummary({ enabled: isAdmin });
   const { data: company } = useCompanyProfile({ enabled: !isAdmin });

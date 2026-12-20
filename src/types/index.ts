@@ -1,5 +1,5 @@
 // Auth types
-export type UserRole = "user" | "admin";
+export type UserRole = "buyer" | "admin" | "super";
 
 export type User = {
   id: string;

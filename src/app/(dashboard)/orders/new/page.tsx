@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/auth/session";
+import { isAdminRole } from "@/lib/auth/roles";
 import { PageHeader } from "@/components/ui/page-header";
 import { OrderComposer } from "@/components/orders/OrderComposer";
 
@@ -16,7 +17,7 @@ export default async function NewOrderPage() {
         description="Compose a hamper order for your customer."
         backHref="/orders"
       />
-      <OrderComposer isAdmin={user.role === "admin"} />
+      <OrderComposer isAdmin={isAdminRole(user.role)} />
     </div>
   );
 }

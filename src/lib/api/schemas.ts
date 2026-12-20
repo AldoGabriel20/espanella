@@ -34,7 +34,7 @@ export const RawUserSchema = z.object({
   id: z.string(),
   full_name: z.string(),
   email: z.string().email(),
-  role: z.enum(["user", "admin"]),
+  role: z.enum(["buyer", "admin", "super"]),
   created_at: isoDateString,
   updated_at: isoDateString,
 });
@@ -221,17 +221,6 @@ export const RawStockMovementListSchema = pagedResponseSchema(RawStockMovementSc
 export type RawStockMovementList = z.infer<typeof RawStockMovementListSchema>;
 
 // ─── Request body Zod schemas (for BFF route handler validation) ──────────────
-
-export const LoginRequestSchema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
-
-export const RegisterRequestSchema = z.object({
-  name: z.string().min(1, "Full name is required"),
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
 
 export const CreateItemRequestSchema = z.object({
   name: z.string().min(1, "Item name is required"),

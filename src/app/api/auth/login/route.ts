@@ -1,40 +1,35 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { backendLogin } from "@/lib/api/client";
-import { setSessionCookies } from "@/lib/auth/cookies";
-import { ApiError } from "@/lib/api/client";
+import { backendFetch } from "@/lib/api/backend";
+import { backendDown, badOrigin, errorResponse, relay, sameOrigin } from "@/lib/api/proxy-guard";
+import { parseTokens, setSessionCookies } from "@/lib/auth/session-refresh";
+import { loginSchema } from "@/features/auth/schemas";
 
 export async function POST(request: NextRequest) {
-  let email: string, password: string;
+  if (!sameOrigin(request)) return badOrigin();
 
-  try {
-    const body = await request.json();
-    email = body.email;
-    password = body.password;
-  } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  const parsed = loginSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return errorResponse(400, "validation_failed", "One or more fields are invalid.");
   }
 
-  if (!email || !password) {
-    return NextResponse.json(
-      { error: "Email and password are required" },
-      { status: 400 }
-    );
-  }
-
+  let res: Response;
   try {
-    const tokens = await backendLogin({ email, password });
-    setSessionCookies(tokens);
-
-    // Return the redirect destination — client determines where to forward
-    return NextResponse.json({ ok: true }, { status: 200 });
+    res = await backendFetch("/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed.data),
+    });
   } catch (err) {
-    if (err instanceof ApiError) {
-      // 401 = wrong credentials, 409 = conflict, etc.
-      return NextResponse.json({ error: err.message }, { status: err.status });
-    }
-    return NextResponse.json(
-      { error: "An unexpected error occurred" },
-      { status: 500 }
-    );
+    return backendDown(err);
   }
+  if (!res.ok) return relay(res);
+
+  const body = await res.json().catch(() => null);
+  const tokens = parseTokens(body);
+  if (!tokens) return errorResponse(502, "unavailable", "The server sent an unexpected answer.");
+
+  // Tokens go to cookies only. The browser gets the user.
+  const out = NextResponse.json({ data: { user: body.data.user } });
+  setSessionCookies(out, tokens);
+  return out;
 }

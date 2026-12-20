@@ -42,11 +42,11 @@ cp .env.example .env.local
 Set the following variables in `.env.local`:
 
 ```env
-# URL of the running Leuzien backend
-LEUZIEN_API_URL=http://localhost:8080/api/v1
+# Base URL of the running Leuzien backend, without /api/v1
+BACKEND_URL=http://localhost:8080
 
-# Secret used to sign session cookies (min 32 characters)
-COOKIE_SECRET=change-me-to-a-long-random-string
+# Shared secret sent as X-Internal-Key. Same value as the backend INTERNAL_KEY
+INTERNAL_KEY=
 
 # Set to "production" in deployed environments
 NODE_ENV=development

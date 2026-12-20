@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { RegisterForm } from "@/components/auth/RegisterForm";
+import { id } from "@/content/id";
 
 export const metadata: Metadata = {
-  title: "Create Account",
+  title: id.auth.register.metaTitle,
 };
 
 export default function RegisterPage() {
@@ -10,11 +11,9 @@ export default function RegisterPage() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="font-display text-2xl font-semibold tracking-tight">
-          Create an account
+          {id.auth.register.title}
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Join Leuzien to manage your hampers catalog
-        </p>
+        <p className="text-sm text-muted-foreground">{id.auth.register.subtitle}</p>
       </div>
 
       <RegisterForm />

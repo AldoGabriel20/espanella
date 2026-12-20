@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { APP_NAME } from "@/lib/utils/app-config";
+import { id } from "@/content/id";
 
 export const metadata: Metadata = {
-  title: "Sign In",
+  title: id.auth.login.metaTitle,
 };
 
 export default function LoginPage() {
@@ -12,11 +12,9 @@ export default function LoginPage() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="font-display text-2xl font-semibold tracking-tight">
-          Welcome back
+          {id.auth.login.title}
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Sign in to your {APP_NAME} account
-        </p>
+        <p className="text-sm text-muted-foreground">{id.auth.login.subtitle}</p>
       </div>
 
       <Suspense>

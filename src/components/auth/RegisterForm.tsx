@@ -5,134 +5,88 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Alert } from "@/components/ui/alert";
-import { RegisterRequestSchema } from "@/lib/api/schemas";
-import { cn } from "@/lib/utils";
+import { AuthAlert } from "@/components/auth/AuthAlert";
+import { Field } from "@/components/auth/Field";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { PasswordRules } from "@/components/auth/PasswordRules";
+import { id } from "@/content/id";
+import { failureMessage, postJson } from "@/features/auth/api";
+import { landingFor } from "@/features/auth/redirect";
+import { registerSchema, type RegisterValues } from "@/features/auth/schemas";
 
-type RegisterValues = z.infer<typeof RegisterRequestSchema>;
+const t = id.auth;
 
 export function RegisterForm() {
   const router = useRouter();
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<{ message: string; requestId?: string } | null>(null);
 
   const {
     register,
     handleSubmit,
+    watch,
     setError: setFieldError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
-    resolver: zodResolver(RegisterRequestSchema),
-    defaultValues: { name: "", email: "", password: "" },
+    resolver: zodResolver(registerSchema),
+    defaultValues: { full_name: "", email: "", phone: "", password: "" },
   });
 
   async function onSubmit(values: RegisterValues) {
     setError(null);
-    try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        if (res.status === 409) {
-          setFieldError("email", {
-            message: "An account with this email already exists",
-          });
-        } else {
-          setError(data.error ?? "Registration failed. Please try again.");
-        }
-        return;
+    const { phone, ...rest } = values;
+    const r = await postJson("/api/auth/register", { ...rest, ...(phone.trim() ? { phone: phone.trim() } : {}) });
+    if (!r.ok) {
+      if (r.status === 409) {
+        setFieldError("email", { message: t.register.emailTaken });
+      } else {
+        setError({ message: failureMessage(r), requestId: r.requestId });
       }
-
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
-      setError("An unexpected error occurred. Please try again.");
+      return;
     }
+
+    // File 04: register returns the user and no tokens, so sign in with a second call.
+    const login = await postJson("/api/auth/login", { email: values.email, password: values.password });
+    router.push(login.ok ? landingFor(login.data?.data?.user?.role) : "/login");
+    router.refresh();
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-      {error && (
-        <Alert variant="destructive">
-          <p className="text-sm">{error}</p>
-        </Alert>
-      )}
+      {error && <AuthAlert {...error} />}
 
-      <div className="space-y-2">
-        <label htmlFor="name" className="text-sm font-medium text-foreground">
-          Full name
-        </label>
-        <Input
-          id="name"
-          type="text"
-          autoComplete="name"
-          placeholder="Your full name"
-          disabled={isSubmitting}
-          className={cn(errors.name && "border-red-400")}
-          {...register("name")}
-        />
-        {errors.name && (
-          <p className="text-xs text-destructive">{errors.name.message}</p>
-        )}
-      </div>
+      <Field name="full_name" label={t.fullName} error={errors.full_name?.message}>
+        <Input type="text" autoComplete="name" disabled={isSubmitting} {...register("full_name")} />
+      </Field>
 
-      <div className="space-y-2">
-        <label htmlFor="email" className="text-sm font-medium text-foreground">
-          Email
-        </label>
+      <Field name="email" label={t.email} error={errors.email?.message}>
         <Input
-          id="email"
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder={t.emailPlaceholder}
           disabled={isSubmitting}
-          className={cn(errors.email && "border-red-400")}
           {...register("email")}
         />
-        {errors.email && (
-          <p className="text-xs text-destructive">{errors.email.message}</p>
-        )}
-      </div>
+      </Field>
 
-      <div className="space-y-2">
-        <label
-          htmlFor="password"
-          className="text-sm font-medium text-foreground"
-        >
-          Password
-        </label>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="new-password"
-          placeholder="Min. 8 characters"
-          disabled={isSubmitting}
-          className={cn(errors.password && "border-red-400")}
-          {...register("password")}
-        />
-        {errors.password && (
-          <p className="text-xs text-destructive">{errors.password.message}</p>
-        )}
-      </div>
+      <Field name="phone" label={t.phone} optional error={errors.phone?.message}>
+        <Input type="tel" inputMode="tel" autoComplete="tel" disabled={isSubmitting} {...register("phone")} />
+      </Field>
+
+      <Field name="password" label={t.password} error={errors.password?.message}>
+        <PasswordInput autoComplete="new-password" disabled={isSubmitting} {...register("password")} />
+      </Field>
+      <PasswordRules value={watch("password")} />
 
       <Button type="submit" className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? "Creating account…" : "Create account"}
+        {isSubmitting ? t.register.submitting : t.register.submit}
       </Button>
 
       <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
-        <Link
-          href="/login"
-          className="text-forest hover:underline font-medium"
-        >
-          Sign in
+        {t.register.haveAccount}{" "}
+        <Link href="/login" className="text-forest hover:underline font-medium">
+          {t.register.signIn}
         </Link>
       </p>
     </form>
