@@ -56,3 +56,26 @@ describe("removed admin routes (T4.5)", () => {
     expect(files.filter((f) => f.text.includes("AdminCompanyClient")).map((f) => f.p)).toEqual([]);
   });
 });
+
+describe("removed buyer catalog (T5.4)", () => {
+  it("TC-OLD-01 the old catalog folders are gone", () => {
+    expect(existsSync(join(SRC, "app/(dashboard)/catalog"))).toBe(false);
+    expect(existsSync(join(SRC, "components/catalog"))).toBe(false);
+    expect(files.filter((f) => f.text.includes("components/catalog")).map((f) => f.p)).toEqual([]);
+  });
+
+  it("TC-OLD-02 no link points at /catalog and the buyer menus link to /shop", () => {
+    // `/api/catalog/...` is the backend path, not a page.
+    expect(files.filter((f) => /(?<!api)\/catalog\b/.test(f.text)).map((f) => f.p)).toEqual([]);
+    for (const rel of ["components/layout/Sidebar.tsx", "components/layout/MobileNav.tsx"]) {
+      expect(readFileSync(join(SRC, rel), "utf8")).toMatch(/title: "Belanja",\s+href: "\/shop"/);
+    }
+  });
+
+  it("TC-OLD-02 each kept hook still has an importer, and the removed one is gone", () => {
+    for (const hook of ["useItems", "useBundles"]) {
+      expect(files.some((f) => !f.p.includes(`hooks/${hook}`) && f.text.includes(`hooks/${hook}`)), hook).toBe(true);
+    }
+    expect(existsSync(join(SRC, "hooks/useBundleMedia.ts"))).toBe(false);
+  });
+});

@@ -1,17 +1,17 @@
 import { id } from "@/content/id";
 import { cn } from "@/lib/utils";
 
-type Props = { sold: number; quota: number | null; className?: string };
+type Props = { sold: number; quota: number | null; className?: string; /** Replaces the default "Terjual 42 dari 200" text. */ label?: string };
 
 /** "Sold 42 of 200" with a thin bar. Hidden without a quota. Warning color above 85 percent. */
-export function QuotaBar({ sold, quota, className }: Props) {
+export function QuotaBar({ sold, quota, className, label: custom }: Props) {
   if (quota === null) return null;
   if (sold >= quota) {
     return <p className={cn("text-sm font-medium text-destructive", className)}>{id.ui.soldOut}</p>;
   }
   const pct = quota === 0 ? 0 : Math.min(100, (sold / quota) * 100);
   const warn = pct > 85;
-  const label = id.ui.sold(sold, quota);
+  const label = custom ?? id.ui.sold(sold, quota);
   return (
     <div className={cn("space-y-1", className)}>
       <div

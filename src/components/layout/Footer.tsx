@@ -36,8 +36,8 @@ export function Footer() {
               <Link href="/dashboard" className="block opacity-75 hover:opacity-100 transition-opacity">
                 Dashboard
               </Link>
-              <Link href="/catalog/items" className="block opacity-75 hover:opacity-100 transition-opacity">
-                Catalog
+              <Link href="/shop" className="block opacity-75 hover:opacity-100 transition-opacity">
+                Belanja
               </Link>
               <Link href="/orders" className="block opacity-75 hover:opacity-100 transition-opacity">
                 My Orders

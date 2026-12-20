@@ -9,7 +9,6 @@ import { isAdminRole } from "@/lib/auth/roles";
 import { useOrders } from "@/hooks/useOrders";
 import { useAdminSummary } from "@/hooks/useAdminSummary";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
-import { LOW_STOCK_THRESHOLD } from "@/components/catalog/StockIndicator";
 import { STATUS_CONFIG } from "@/components/orders/OrderStatusBadge";
 import { formatDate } from "@/lib/utils/date";
 import { cn } from "@/lib/utils";
@@ -98,7 +97,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
   const metricsLoading = isAdmin ? summaryLoading : ordersLoading;
 
   const lowStockCount = summary?.lowStockItems ?? 0;
-  const lowStockThreshold = summary?.lowStockThreshold ?? LOW_STOCK_THRESHOLD;
+  const lowStockThreshold = summary?.lowStockThreshold ?? 5; // fallback when the summary has no threshold
   const recentOrders = orders.slice(0, 5);
 
   const greeting = () => {
@@ -141,14 +140,14 @@ export function DashboardClient({ user }: DashboardClientProps) {
               value={totalItems}
               icon={Package}
               loading={metricsLoading}
-              href="/catalog/items"
+              href="/admin/items"
             />
             <MetricCard
               title="Total Bundles"
               value={totalBundles}
               icon={Boxes}
               loading={metricsLoading}
-              href="/catalog/bundles"
+              href="/admin/products"
             />
           </>
         )}
@@ -183,7 +182,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                 Low Stock Alert
               </CardTitle>
               <Link
-                href="/catalog/items"
+                href="/admin/items"
                 className="text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 View all →
@@ -212,7 +211,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                   {lowStockCount} item{lowStockCount === 1 ? "" : "s"} at or below {lowStockThreshold} units
                 </p>
                 <Link
-                  href="/catalog/items"
+                  href="/admin/items"
                   className="mt-2 text-xs text-forest hover:underline font-medium"
                 >
                   Review catalog →

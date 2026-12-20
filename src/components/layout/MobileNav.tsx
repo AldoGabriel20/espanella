@@ -41,9 +41,7 @@ const workspaceSection: NavSection = {
   label: "Workspace",
   links: [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { title: "Catalog", href: "/catalog", icon: Package },
-    { title: "Items", href: "/catalog/items", icon: Boxes, indent: true },
-    { title: "Bundles", href: "/catalog/bundles", icon: PackageOpen, indent: true },
+    { title: "Belanja", href: "/shop", icon: Package },
     { title: "Orders", href: "/orders", icon: ShoppingBag },
     { title: "About Us", href: "/about", icon: Building2 },
   ],
@@ -76,7 +74,6 @@ export function MobileNav({ role = "user" }: MobileNavProps) {
 
   function isActive(href: string) {
     if (href === "/dashboard" || href === "/admin") return pathname === href;
-    if (href === "/catalog") return pathname.startsWith("/catalog");
     return pathname === href || pathname.startsWith(href + "/");
   }
 

@@ -22,7 +22,6 @@ function isProtectedPage(pathname: string): boolean {
   return (
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/admin") ||
-    pathname.startsWith("/catalog") ||
     pathname.startsWith("/orders") ||
     pathname.startsWith("/account") ||
     pathname.startsWith("/about")

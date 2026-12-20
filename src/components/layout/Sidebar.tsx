@@ -37,13 +37,9 @@ const userNavItems: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
-    title: "Catalog",
-    href: "/catalog",
+    title: "Belanja",
+    href: "/shop",
     icon: Package,
-    children: [
-      { title: "Items", href: "/catalog/items", icon: Boxes },
-      { title: "Bundles", href: "/catalog/bundles", icon: PackageOpen },
-    ],
   },
   {
     title: "Orders",
