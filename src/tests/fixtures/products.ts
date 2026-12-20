@@ -55,3 +55,30 @@ export const store = {
   whatsapp: "081234567890", instagram: "@hachiandlota", tiktok: null, shopee: null, tokopedia: null, address: "Jl. Mawar 1", city: "Jakarta",
   bank_name: "BCA", bank_account: "1234567890", account_name: "Hachi Lota",
 };
+
+// ─── Public API (internal/storefront/public.go) ───────────────────────────────
+
+export const publicImage = (n: number, over: Record<string, unknown> = {}) => ({
+  url: `https://storage.test/p-${n}.jpg`, alt: `Foto ${n}`, width: 1200, height: 1200, ...over,
+});
+
+export const publicProduct = (slug: string, over: Record<string, unknown> = {}) => ({
+  id: `id-${slug}`, slug, type: "hamper", name: slug.toUpperCase(), short_description: "Kotak kado hangat",
+  price: 150000, sale_price: 100000, effective_price: 100000, tags: ["featured", "sale"],
+  sold_count: 42, sales_quota: 200, remaining: 158, is_sold_out: false, primary_image: publicImage(1), ...over,
+});
+
+export const publicDetail = (slug: string, over: Record<string, unknown> = {}) => ({
+  ...publicProduct(slug), description: "Deskripsi panjang.", images: [publicImage(1), publicImage(2)], videos: [],
+  components: [{ name: "Linen Spray", qty: 1 }], ...over,
+});
+
+export const publicBanner = (id: string, over: Record<string, unknown> = {}) => ({
+  id, title: `Natal ${id}`, subtitle: "Hadiah untuk semua", cta_label: "Belanja", cta_url: "/shop", image_url: `https://storage.test/b-${id}.jpg`, ...over,
+});
+
+export const publicStore = {
+  store_name: "Hachi & Lota", tagline: "Hamper dibuat dengan cinta", about: "Tentang kami", email: "halo@example.com",
+  phone: "021 1234567", whatsapp: "081234567890", instagram: "@hachiandlota", tiktok: null, shopee: "https://shopee.co.id/hachi",
+  tokopedia: null, address: "Jl. Mawar 1", city: "Jakarta", settings: { "stock.low_default_threshold": 10 },
+};

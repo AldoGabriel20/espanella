@@ -20,7 +20,8 @@ export function backendFetch(path: string, init: RequestInit = {}): Promise<Resp
   return fetch(`${base}/api/v1${path}`, {
     ...init,
     headers,
-    cache: "no-store",
+    // Public pages pass `next: { revalidate, tags }` and need the data cache. Everything else is never cached.
+    ...(init.next ? {} : { cache: "no-store" as const }),
     redirect: "manual",
     signal: init.signal ?? AbortSignal.timeout(timeoutMs(path)),
   });

@@ -10,16 +10,24 @@ const Sheet = DialogPrimitive.Root;
 const SheetTitle = DialogTitle;
 const SheetDescription = DialogDescription;
 
+const SIDES = {
+  right: "inset-y-0 right-0 w-full border-l sm:max-w-md md:max-w-lg data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+  left: "inset-y-0 left-0 w-full border-r sm:max-w-sm data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+  bottom:
+    "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-xl border-t pb-[calc(1.5rem+env(safe-area-inset-bottom))] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+} as const;
+
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { closeLabel?: string }
->(({ className, children, closeLabel = "Close", ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { closeLabel?: string; side?: keyof typeof SIDES }
+>(({ className, children, closeLabel = "Close", side = "right", ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-y-0 right-0 z-50 flex w-full flex-col gap-5 overflow-y-auto border-l bg-background p-6 shadow-lg duration-200 sm:max-w-md md:max-w-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+        "fixed z-50 flex flex-col gap-5 overflow-y-auto bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out",
+        SIDES[side],
         className
       )}
       {...props}

@@ -111,4 +111,45 @@ export const id = {
     placeholderHeadline: "Kado dibuat dengan cinta",
     loading: "Memuat",
   },
+  public: {
+    skip: "Lewati ke konten",
+    brand: "Hachi & Lota",
+    mainNav: "Navigasi utama",
+    nav: { shop: "Belanja", hampers: "Hamper", custom: "Pesan Khusus", about: "Tentang" },
+    menu: "Menu",
+    close: "Tutup",
+    menuTitle: "Menu utama",
+    login: "Masuk",
+    account: "Akun",
+    cartLabel: (n: number) => (n === 0 ? "Keranjang, kosong" : `Keranjang, ${n} barang`),
+  },
+
+  cart: {
+    title: "Keranjang",
+    empty: "Keranjang masih kosong.",
+    shop: "Belanja",
+    subtotal: "Subtotal",
+    checkout: "Checkout",
+    checkoutSoon: "Checkout segera dibuka",
+    remove: (name: string) => `Hapus ${name}`,
+    updated: (name: string, qty: number) => `${name}: ${qty}`,
+    removed: (name: string) => `${name} dihapus`,
+    maxReached: "Jumlah maksimum tercapai",
+    description: "Barang yang Anda pilih.",
+    lineQty: (name: string) => `Jumlah ${name}`,
+  },
+
+  footer: {
+    contact: "Kontak",
+    follow: "Ikuti kami",
+    links: "Tautan",
+    address: "Alamat",
+    rights: (year: number) => `© ${year} Hachi & Lota`,
+    defaultTagline: "Hamper dan kado dibuat dengan cinta.",
+  },
+
+  whatsapp: {
+    label: "Chat lewat WhatsApp",
+    customText: "Halo Hachi & Lota, saya ingin memesan hamper khusus.",
+  },
 };
