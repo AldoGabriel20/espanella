@@ -68,7 +68,7 @@ describe("roles and menu", () => {
     expect(flatNav("buyer").map((i) => i.href)).toEqual(["/dashboard", "/shop", "/orders"]);
     const admin = names("admin");
     expect(admin.map((g) => g[0])).toEqual([null, "Sell", "Catalog", "Money", "Site"]);
-    expect(admin[1][1]).toEqual(["Orders", "Fulfillment"]);
+    expect(admin[1][1]).toEqual(["Orders", "Custom requests", "Fulfillment"]);
     expect(admin[2][1]).toEqual(["Products", "Items", "Stock"]);
     expect(names("super")).toEqual(admin); // the Admin group is empty until E14, so it is not shown
     expect(flatNav("buyer").some((i) => i.href.startsWith("/admin"))).toBe(false);
@@ -224,8 +224,8 @@ describe("phone tab bar", () => {
     const more = within(bar()).getByRole("button", { name: en.shell.more });
     await user.click(more);
     const sheet = await screen.findByRole("dialog");
-    expect(within(sheet).getAllByRole("link").map((l) => l.textContent)).toEqual(["Products", "Items", "Financial", "Content"]);
-    expect(tabsFor("admin").more).toHaveLength(4);
+    expect(within(sheet).getAllByRole("link").map((l) => l.textContent)).toEqual(["Custom requests", "Products", "Items", "Financial", "Content"]);
+    expect(tabsFor("admin").more).toHaveLength(5);
     await user.click(within(sheet).getByRole("link", { name: "Content" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await user.click(more);
