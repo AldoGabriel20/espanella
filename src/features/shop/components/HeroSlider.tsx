@@ -73,7 +73,7 @@ export function HeroSlider({ banners }: { banners: PublicBanner[] }) {
               )}
             >
               {b.image_url && <Image src={b.image_url} alt="" fill sizes="100vw" priority={i === 0} className="object-cover" />}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent" />
               <div className="container relative z-10 space-y-3 pb-24 text-white sm:pb-20">
                 {b.subtitle && <p className="text-sm font-medium uppercase tracking-widest">{b.subtitle}</p>}
                 <h2 className="font-display max-w-2xl text-balance text-4xl font-medium leading-tight text-white sm:text-6xl">{b.title}</h2>

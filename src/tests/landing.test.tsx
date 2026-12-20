@@ -288,6 +288,8 @@ describe("landing page", () => {
     expect(within(fresh).getAllByRole("heading", { level: 3 })).toHaveLength(2);
     expect(screen.queryByText(id.landing.rows.sale)).not.toBeInTheDocument();
     expect(within(featured).getByRole("link", { name: id.landing.seeAllLabel(id.landing.rows.featured) })).toHaveAttribute("href", "/shop?tag=featured");
+    expect(within(featured).getByRole("link", { name: id.landing.seeAllLabel(id.landing.rows.featured) }).className).toContain("focus-visible:ring-2");
+    expect(featured.querySelector("ul")!.className).toContain("contain-paint");
     expect(within(fresh).getByRole("link", { name: id.landing.seeAllLabel(id.landing.rows.new) })).toHaveAttribute("href", "/shop?tag=new");
   });
 

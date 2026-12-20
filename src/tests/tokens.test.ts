@@ -39,6 +39,23 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+function contrastRgb(fg: [number, number, number], bg: [number, number, number]): number {
+  const lum = (c: [number, number, number]) => {
+    const [r, g, b] = c.map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Accent text on an 8% accent wash over the page. Matches the sale tag. */
+function saleTagContrast(theme: Record<string, string>): number {
+  const fg = rgb(theme.accent);
+  const page = rgb(theme.background);
+  const wash = fg.map((c, i) => 0.08 * c + 0.92 * page[i]) as [number, number, number];
+  return contrastRgb(fg, wash);
+}
+
 const TEXT_PAIRS: [string, string][] = [
   ["foreground", "background"],
   ["card-foreground", "card"],
@@ -66,6 +83,11 @@ describe("tokens: contrast (file 06 section 3)", () => {
 
   it.each([...TEXT_PAIRS, ["gold", "background"] as [string, string]])("TC-TOK-02 dark %s on %s is at least 4.5:1", (fg, bg) => {
     expect(contrast(dark[fg], dark[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("TC-FIX-01 sale tag accent on its 8% wash is at least 4.5:1 in both themes", () => {
+    expect(saleTagContrast(light)).toBeGreaterThanOrEqual(4.5);
+    expect(saleTagContrast(dark)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([

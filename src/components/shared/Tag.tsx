@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 const TAGS = {
   featured: { icon: Sparkles, className: "bg-gold-light text-gold-text" },
   new: { icon: Leaf, className: "bg-success/[0.12] text-success" },
-  sale: { icon: Percent, className: "bg-accent/[0.12] text-accent" },
+  // 8% tint, not 12%: accent on a 12% wash is 4.4:1, under the 4.5:1 text minimum.
+  sale: { icon: Percent, className: "bg-accent/[0.08] text-accent" },
 } as const;
 
 export type TagName = keyof typeof TAGS;

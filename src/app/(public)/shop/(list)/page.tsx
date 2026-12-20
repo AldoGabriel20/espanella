@@ -52,7 +52,7 @@ export default async function ShopPage({ searchParams }: Props) {
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
               {list.products.map((p, i) => (
                 <li key={p.id}>
-                  <ProductCard product={p} priority={i < 4} />
+                  <ProductCard product={p} priority={i < 4} as="h2" />
                 </li>
               ))}
             </ul>

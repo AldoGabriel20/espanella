@@ -12,7 +12,8 @@ import type { PublicProduct } from "../schemas";
 const SIZES = "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw";
 
 /** The whole card is one link (file 06 section 4.1). No nested buttons. */
-export function ProductCard({ product: p, priority = false, className }: { product: PublicProduct; priority?: boolean; className?: string }) {
+/** `as` is the name's heading level: h2 on the shop list (right under the h1), h3 inside a titled row. */
+export function ProductCard({ product: p, priority = false, as: Heading = "h3", className }: { product: PublicProduct; priority?: boolean; as?: "h2" | "h3"; className?: string }) {
   const tags = p.tags.filter(isTagName);
   return (
     <Link
@@ -47,13 +48,16 @@ export function ProductCard({ product: p, priority = false, className }: { produ
               </span>
             )}
             {tags.map((t) => (
-              <Tag key={t} name={t} className="shadow-sm" />
+              // The tag colors are translucent tints. A solid backdrop keeps their contrast whatever the photo is.
+              <span key={t} className="rounded-full bg-background shadow-sm">
+                <Tag name={t} />
+              </span>
             ))}
           </div>
         )}
       </div>
       <div className="mt-3 space-y-1">
-        <h3 className="font-display line-clamp-2 text-lg font-semibold leading-snug sm:text-xl">{p.name}</h3>
+        <Heading className="font-display line-clamp-2 text-lg font-semibold leading-snug sm:text-xl">{p.name}</Heading>
         {p.short_description && <p className="line-clamp-1 text-sm text-muted-foreground">{p.short_description}</p>}
         <Price price={p.price} salePrice={p.sale_price} />
         <QuotaBar sold={p.sold_count} quota={p.sales_quota} />

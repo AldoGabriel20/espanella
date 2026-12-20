@@ -23,10 +23,12 @@ import { ShareButton } from "@/features/shop/components/ShareButton";
 import { productJsonLd } from "@/features/shop/components/JsonLd";
 import { PAGE_SIZE, paginate, soldOutLast } from "@/features/shop/list";
 import { DEFAULTS, parseParams, shopHref, toQuery } from "@/features/shop/params";
-import { PublicDetailSchema } from "@/features/shop/schemas";
+import { ProductCard } from "@/features/shop/components/ProductCard";
+import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
+import { PublicDetailSchema, PublicProductSchema } from "@/features/shop/schemas";
 import { id } from "@/content/id";
 import { installPublicApi, products } from "./fixtures/public-api";
-import { publicDetail, publicImage } from "./fixtures/products";
+import { publicDetail, publicImage, publicProduct } from "./fixtures/products";
 
 beforeEach(() => window.localStorage.clear());
 afterEach(() => {
@@ -97,7 +99,7 @@ describe("/shop", () => {
     expect([q.get("limit"), q.get("offset"), q.get("sort")]).toEqual(["100", "0", "-created_at"]);
     expect(lists[0].init.next).toEqual({ revalidate: 60, tags: ["catalog"] });
     expect(shopRevalidate).toBe(60);
-    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(12);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(12); // card names sit right under the h1
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
@@ -170,14 +172,14 @@ describe("/shop", () => {
     installPublicApi({ list: [] });
     await renderShop({ q: "zzz" });
     expect(screen.getByText(id.shop.empty)).toBeInTheDocument();
-    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+    expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
     expect(screen.getAllByRole("link", { name: id.shop.clear }).length).toBeGreaterThan(0);
   });
 
   it("TC-SHP-08 dims sold-out cards and puts them last", async () => {
     installPublicApi({ list: products(5, (i) => (i === 1 || i === 2 ? { is_sold_out: true, remaining: 0 } : {})) });
     await renderShop();
-    const names = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    const names = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(names).toEqual(["Produk 0", "Produk 3", "Produk 4", "Produk 1", "Produk 2"]);
     expect(screen.getAllByRole("link").filter((l) => l.hasAttribute("data-sold-out"))).toHaveLength(2);
   });
@@ -187,7 +189,7 @@ describe("/shop", () => {
     for (const page of ["1", "2", "3", "4"]) {
       installPublicApi({ list: products(30) });
       const { unmount } = await renderShop({ page });
-      counts.push(screen.getAllByRole("heading", { level: 3 }).length);
+      counts.push(screen.getAllByRole("heading", { level: 2 }).length);
       const nav = screen.getByRole("navigation", { name: id.shop.pagination });
       const here = within(nav).getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page");
       expect(here).toHaveLength(1);
@@ -209,7 +211,7 @@ describe("/shop", () => {
     installPublicApi({ list: products(100), total: 140 });
     await renderShop({ page: "9" });
     expect(screen.getByRole("status")).toHaveTextContent("100 produk");
-    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(4);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
     expect(readFileSync(join(__dirname, "../features/shop/list.ts"), "utf8")).toContain("ponytail:");
   });
 
@@ -445,5 +447,29 @@ describe("product page", () => {
     installPublicApi({ detail: { boom: new Error("net") as never } });
     render(await ProductPage({ params: { slug: "boom" } }));
     expect(screen.getAllByRole("alert")).toHaveLength(2);
+  });
+});
+
+describe("T5.6 accessibility fixes", () => {
+  it("TC-FIX-01 card names are h2 on the shop list and h3 inside a titled row", async () => {
+    installPublicApi({ list: products(2) });
+    const a = await renderShop();
+    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+    a.unmount();
+    render(<ProductCard product={PublicProductSchema.parse(publicProduct("x"))} />);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("X");
+  });
+
+  it("TC-FIX-01 tags on a card sit on a solid backdrop, so their tint never depends on the photo", () => {
+    const { container } = render(<ProductCard product={PublicProductSchema.parse(publicProduct("x", { tags: ["sale"] }))} />);
+    const tag = screen.getByText(id.ui.tags.sale).closest("span.inline-flex")!;
+    expect(tag.parentElement!.className).toContain("bg-background");
+    expect(tag.className).toContain("bg-accent/[0.08]");
+    expect(container.querySelector("img")).not.toBeNull();
+  });
+
+  it("TC-FIX-01 the WhatsApp button is inside a landmark", () => {
+    render(<WhatsAppButton number="081234567890" />);
+    expect(screen.getByRole("complementary")).toContainElement(screen.getByRole("link", { name: id.whatsapp.label }));
   });
 });
