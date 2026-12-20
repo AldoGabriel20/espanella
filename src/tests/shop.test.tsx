@@ -36,7 +36,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const renderShop = async (sp: Record<string, string | string[] | undefined> = {}) => render(await ShopPage({ searchParams: sp }));
+const renderShop = async (sp: Record<string, string | string[] | undefined> = {}) => render(await ShopPage({ searchParams: Promise.resolve(sp) }));
 const detail = (slug: string, over: Record<string, unknown> = {}) => PublicDetailSchema.parse(publicDetail(slug, over));
 const listCall = (calls: { path: string; search: string }[]) => new URLSearchParams(calls.find((c) => c.path === "/products")!.search);
 
@@ -237,7 +237,7 @@ describe("product page", () => {
     installPublicApi({ detail: { [slug]: publicDetail(slug) }, list: products(6), ...api });
     return render(
       <CartProvider>
-        {await ProductPage({ params: { slug } })}
+        {await ProductPage({ params: Promise.resolve({ slug }) })}
         <CartDrawer />
       </CartProvider>
     );
@@ -245,12 +245,12 @@ describe("product page", () => {
 
   it("TC-PDP-01 loads, 404s, encodes the slug and is cached", async () => {
     const { calls } = installPublicApi({ detail: { "claret-christmas-2026": publicDetail("claret-christmas-2026") }, list: products(2) });
-    render(<CartProvider>{await ProductPage({ params: { slug: "claret-christmas-2026" } })}</CartProvider>);
+    render(<CartProvider>{await ProductPage({ params: Promise.resolve({ slug: "claret-christmas-2026" }) })}</CartProvider>);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("CLARET-CHRISTMAS-2026");
     expect(calls.find((c) => c.path.startsWith("/products/"))!.init.next).toEqual({ revalidate: 60, tags: ["catalog"] });
-    await expect(ProductPage({ params: { slug: "missing" } })).rejects.toMatchObject({ digest: expect.stringContaining("NOT_FOUND") });
+    await expect(ProductPage({ params: Promise.resolve({ slug: "missing" }) })).rejects.toMatchObject({ digest: expect.stringContaining("NOT_FOUND") });
     const odd = installPublicApi({ detail: {} });
-    await ProductPage({ params: { slug: "../admin/x" } }).catch(() => {});
+    await ProductPage({ params: Promise.resolve({ slug: "../admin/x" }) }).catch(() => {});
     expect(odd.fetchMock.mock.calls.map((c) => String(c[0])).find((u) => u.includes("admin"))).toContain("..%2Fadmin%2Fx");
     expect(pdpRevalidate).toBe(60);
     expect(generateStaticParams()).toEqual([]);
@@ -413,7 +413,7 @@ describe("product page", () => {
 
   it("TC-PDP-11 shows up to 4 related products of the same type, never the current one", async () => {
     const { calls } = installPublicApi({ detail: { "prod-0": publicDetail("prod-0") }, list: products(6) });
-    render(<CartProvider>{await ProductPage({ params: { slug: "prod-0" } })}</CartProvider>);
+    render(<CartProvider>{await ProductPage({ params: Promise.resolve({ slug: "prod-0" }) })}</CartProvider>);
     const row = screen.getByRole("region", { name: id.pdp.related });
     const names = within(row).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(names).toHaveLength(4);
@@ -441,11 +441,11 @@ describe("product page", () => {
 
   it("TC-PDP-13 a 500 gives an error state with a link back, not a 404", async () => {
     installPublicApi({ detail: { boom: 500 as never } });
-    render(await ProductPage({ params: { slug: "boom" } }));
+    render(await ProductPage({ params: Promise.resolve({ slug: "boom" }) }));
     expect(screen.getByRole("alert")).toHaveTextContent(id.pdp.error);
     expect(screen.getByRole("link", { name: id.pdp.back })).toHaveAttribute("href", "/shop");
     installPublicApi({ detail: { boom: new Error("net") as never } });
-    render(await ProductPage({ params: { slug: "boom" } }));
+    render(await ProductPage({ params: Promise.resolve({ slug: "boom" }) }));
     expect(screen.getAllByRole("alert")).toHaveLength(2);
   });
 });

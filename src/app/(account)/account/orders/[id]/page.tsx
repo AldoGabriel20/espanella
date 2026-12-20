@@ -7,7 +7,7 @@ import { CancelOrder } from "@/features/checkout/CancelOrder";
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   await requireSession();
   const { id } = await params;
-  const token = getAccessToken();
+  const token = await getAccessToken();
   const res = await backendFetch(`/orders/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   if (!res.ok) return <p>Pesanan tidak ditemukan.</p>;
   const order = (await res.json()).data as {

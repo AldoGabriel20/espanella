@@ -1,87 +1,73 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Boxes, PackageOpen, ShoppingBag, BarChart3, ClipboardList, Wallet, Building2 } from "lucide-react";
-import { APP_NAME } from "@/lib/utils/app-config";
+"use client";
 
-export const metadata: Metadata = {
-  title: "Admin",
-};
-
-const adminCards = [
-  {
-    title: "Inventory",
-    description: "Create, edit, and monitor catalog items.",
-    icon: Boxes,
-    href: "/admin/items",
-  },
-  {
-    title: "Products",
-    description: "Manage the hampers and single products shown in the shop.",
-    icon: PackageOpen,
-    href: "/admin/products",
-  },
-  {
-    title: "Orders",
-    description: "Update order statuses and generate invoices.",
-    icon: ShoppingBag,
-    href: "/admin/orders",
-  },
-  {
-    title: "Stock Audit",
-    description: "Review all stock movements and audit history.",
-    icon: BarChart3,
-    href: "/admin/stock",
-  },
-  {
-    title: "Fulfillment",
-    description: "Smart batch recommendations for efficient order processing.",
-    icon: ClipboardList,
-    href: "/admin/fulfillment",
-  },
-  {
-    title: "Financial",
-    description: "Track expenses and view income vs. cost reports.",
-    icon: Wallet,
-    href: "/admin/financial",
-  },
-  {
-    title: "Content",
-    description: "Manage the landing page banners and the store profile.",
-    icon: Building2,
-    href: "/admin/content",
-  },
-];
+import * as React from "react";
+import Link from "next/link";
+import type { AdminSummary } from "@/types";
 
 export default function AdminPage() {
-  return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Admin"
-        description={`Operations workspace for managing the ${APP_NAME} catalog and orders.`}
-      />
+  const [data, setData] = React.useState<AdminSummary | null>(null);
+  const [error, setError] = React.useState("");
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {adminCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <a key={card.href} href={card.href}>
-              <Card className="h-full hover:border-forest/50 hover:shadow-md transition-all group cursor-pointer">
-                <CardHeader className="pb-3">
-                  <div className="w-10 h-10 rounded-md bg-forest-light flex items-center justify-center mb-3 group-hover:bg-forest group-hover:text-forest-foreground transition-colors">
-                    <Icon className="h-5 w-5 text-forest group-hover:text-forest-foreground transition-colors" />
-                  </div>
-                  <CardTitle className="text-base">{card.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {card.description}
-                  </p>
-                </CardContent>
-              </Card>
-            </a>
-          );
-        })}
+  React.useEffect(() => {
+    fetch("/api/admin/summary")
+      .then(async (r) => {
+        if (!r.ok) throw new Error("Could not load the dashboard.");
+        return r.json();
+      })
+      .then((body) => setData(body.data))
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
+  if (error) return <p role="alert">{error}</p>;
+  if (!data) return <p>Loading dashboard…</p>;
+
+  const cards = [
+    { label: "Overdue", value: data.orders.overdue, href: "/admin/orders?tag=overdue" },
+    { label: "Pack today", value: data.orders.due_today, href: "/admin/orders?tag=today" },
+    { label: "Due soon", value: data.orders.due_soon, href: "/admin/orders?tag=due_soon" },
+    { label: "New orders", value: data.orders.pending, href: "/admin/orders?status=pending" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <h1 className="font-display text-3xl">Dashboard</h1>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((c) => (
+          <Link key={c.label} href={c.href} className="rounded-md border p-4">
+            <p className="text-sm text-muted-foreground">{c.label}</p>
+            <p className="text-3xl tabular-nums">{c.value}</p>
+          </Link>
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section>
+          <h2 className="mb-2 font-medium">Sales by hamper</h2>
+          <ul className="space-y-2">
+            {data.sales.map((s) => (
+              <li key={s.product_id}>
+                {s.name} {s.sold}/{s.quota} ({s.percent.toFixed(0)}%)
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="space-y-2">
+          <h2 className="font-medium">Needs attention</h2>
+          <Link href="/admin/stock" className="block underline">
+            {data.low_stock.finished} finished items low stock
+          </Link>
+          <Link href="/admin/stock" className="block underline">
+            {data.low_stock.raw} raw items low stock
+          </Link>
+          <Link href="/admin/imports" className="block underline">
+            {data.awaiting_settlement_orders} orders await settlement
+          </Link>
+          <Link href="/admin/custom-requests" className="block underline">
+            {data.custom_requests_waiting} custom requests waiting
+          </Link>
+          <Link href="/admin/tasks" className="block underline">
+            {data.my_tasks_open} open tasks
+          </Link>
+        </section>
       </div>
     </div>
   );

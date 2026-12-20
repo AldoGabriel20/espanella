@@ -4,15 +4,16 @@ import { getAccessToken } from "@/lib/auth/cookies";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatRupiah } from "@/components/shared/Price";
 
-export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ status?: string; tag?: string }> }) {
   await requireAdmin();
-  const { status } = await searchParams;
-  const token = getAccessToken();
+  const { status, tag } = await searchParams;
+  const token = await getAccessToken();
   const q = status ? `?status=${encodeURIComponent(status)}` : "";
   const res = await backendFetch(`/orders${q}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  const orders = res.ok
+  const orders = (res.ok
     ? ((await res.json()).data as { id: string; order_no: string; status: string; customer_name: string; ship_by: string; ship_by_tag: string | null; total_amount: number }[])
-    : [];
+    : []
+  ).filter((o) => !tag || o.ship_by_tag === tag);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">

@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
-import { Banknote, Boxes, LayoutDashboard, LayoutTemplate, Package, PackageOpen, ShoppingBag, Truck, Warehouse } from "lucide-react";
+import { Banknote, Boxes, ClipboardList, LayoutDashboard, LayoutTemplate, Package, PackageOpen, Settings, ShoppingBag, Truck, Users, Warehouse } from "lucide-react";
 import { en } from "@/content/en";
+import { normalizeRole } from "@/lib/auth/roles";
 import type { UserRole } from "@/types";
 
 export type NavEntry = { title: string; href: string; icon: LucideIcon };
@@ -43,14 +44,15 @@ const ADMIN: (NavGroup & { superOnly?: boolean })[] = [
     ],
   },
   { label: g.money, items: [{ title: n.financial, href: "/admin/financial", icon: Banknote }] },
+  { label: g.team, items: [{ title: n.tasks, href: "/admin/tasks", icon: ClipboardList }, { title: n.reminders, href: "/admin/reminders", icon: ClipboardList }] },
   { label: g.site, items: [{ title: n.content, href: "/admin/content", icon: LayoutTemplate }] },
-  { label: g.admin, items: [], superOnly: true }, // E14 adds Team and Settings
+  { label: g.admin, items: [{ title: n.team, href: "/admin/team", icon: Users }, { title: n.settings, href: "/admin/settings", icon: Settings }], superOnly: true },
 ];
 
 /** The menu for a role. A group with no entries is left out. */
 export function navFor(role: UserRole): NavGroup[] {
   if (role === "buyer") return BUYER;
-  return ADMIN.filter((grp) => grp.items.length > 0 && (role === "super" || !grp.superOnly));
+  return ADMIN.filter((grp) => grp.items.length > 0 && (normalizeRole(role) === "super" || !grp.superOnly));
 }
 
 export const flatNav = (role: UserRole): NavEntry[] => navFor(role).flatMap((grp) => grp.items);

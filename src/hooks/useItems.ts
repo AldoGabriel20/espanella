@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Item, PaginatedResponse } from "@/types";
-import type { ItemsListParams } from "@/lib/api/items";
+type ItemsListParams = {
+  limit?: number;
+  offset?: number;
+  search?: string;
+  sortBy?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  inStock?: boolean;
+};
 
 export const itemKeys = {
   all: ["items"] as const,

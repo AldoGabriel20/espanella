@@ -7,10 +7,11 @@ export const metadata: Metadata = {
   title: en.products.title,
 };
 
-export default function AdminEditProductPage({ params }: { params: { id: string } }) {
+export default async function AdminEditProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   return (
     <Suspense>
-      <EditProductPage id={params.id} />
+      <EditProductPage id={id} />
     </Suspense>
   );
 }

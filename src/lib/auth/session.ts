@@ -11,14 +11,14 @@
 import { hasSession } from "@/lib/auth/cookies";
 import { apiFetch } from "@/lib/api/client";
 import type { User, UserRole } from "@/types";
-import { isAdminRole } from "@/lib/auth/roles";
+import { isAdminRole, normalizeRole } from "@/lib/auth/roles";
 
 // Raw backend response from GET /auth/me (snake_case from auth DTO)
 type MeResponse = {
   id: string;
   full_name: string;
   email: string;
-  role: UserRole;
+  role: string;
   created_at?: string;
   updated_at?: string;
 };
@@ -28,7 +28,7 @@ function adaptUser(raw: MeResponse): User {
     id: raw.id,
     name: raw.full_name,
     email: raw.email,
-    role: raw.role,
+    role: normalizeRole(raw.role),
     createdAt: raw.created_at ?? "",
     updatedAt: raw.updated_at ?? "",
   };
@@ -49,7 +49,7 @@ function isNextRedirect(err: unknown): boolean {
 }
 
 export async function getSession(): Promise<User | null> {
-  if (!hasSession()) return null;
+  if (!(await hasSession())) return null;
   try {
     const data = await apiFetch<MeResponse>("/auth/me");
     return adaptUser(data);

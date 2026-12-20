@@ -11,6 +11,7 @@ import { id } from "@/content/id";
 import { useCart } from "@/features/cart/CartProvider";
 import { whatsappUrl } from "@/features/shop/whatsapp";
 import { cn } from "@/lib/utils";
+import { isAdminRole } from "@/lib/auth/roles";
 import { useHistoryClose } from "@/lib/use-history-close";
 import { PublicMobileMenu, type NavItem } from "./PublicMobileMenu";
 
@@ -26,7 +27,7 @@ function useAccount(): Account {
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => {
         const role = body?.data?.role;
-        if (alive && role) setAccount({ label: id.public.account, href: role === "admin" || role === "super" ? "/admin" : "/dashboard" });
+        if (alive && role) setAccount({ label: id.public.account, href: isAdminRole(role) ? "/admin" : "/dashboard" });
       })
       .catch(() => undefined);
     return () => {

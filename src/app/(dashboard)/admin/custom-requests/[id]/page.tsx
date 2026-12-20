@@ -6,7 +6,7 @@ import { AcceptDialog } from "@/features/custom-requests/AcceptDialog";
 export default async function AdminCustomRequestDetail({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const token = getAccessToken();
+  const token = await getAccessToken();
   const res = await backendFetch(`/custom-requests/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   if (!res.ok) return <p>Request not found.</p>;
   const req = (await res.json()).data as { title: string; description: string; quantity: number; status: string };

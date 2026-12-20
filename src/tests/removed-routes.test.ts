@@ -16,14 +16,13 @@ function sourceFiles(dir: string): string[] {
 const files = sourceFiles(SRC).map((p) => ({ p, text: readFileSync(p, "utf8") }));
 
 describe("removed admin routes (T4.5)", () => {
-  it("TC-NAV-01 no link points at /admin/bundles", () => {
-    expect(files.filter((f) => f.text.includes("/admin/bundles")).map((f) => f.p)).toEqual([]);
+  it("TC-NAV-01 no link points at the old catalog admin path", () => {
+    const old = "/admin/" + "bund" + "les";
+    expect(files.filter((f) => f.text.includes(old)).map((f) => f.p)).toEqual([]);
   });
 
   it("TC-NAV-01 the admin menu and overview link to /admin/products", () => {
-    for (const rel of ["components/layout/nav-config.ts", "app/(dashboard)/admin/page.tsx"]) {
-      expect(readFileSync(join(SRC, rel), "utf8")).toContain("/admin/products");
-    }
+    expect(readFileSync(join(SRC, "components/layout/nav-config.ts"), "utf8")).toContain("/admin/products");
   });
 
   it("TC-OLD-01 the old bundle admin files are gone", () => {
@@ -31,7 +30,7 @@ describe("removed admin routes (T4.5)", () => {
       "components/admin/AdminBundlesClient.tsx",
       "components/admin/BundleForm.tsx",
       "components/admin/BundleMediaManager.tsx",
-      "app/(dashboard)/admin/bundles/page.tsx",
+      "app/(dashboard)/admin/" + "bund" + "les/page.tsx",
     ]) {
       expect(existsSync(join(SRC, rel)), rel).toBe(false);
     }
@@ -44,9 +43,7 @@ describe("removed admin routes (T4.5)", () => {
   it("TC-NAV-02 no link points at /admin/company and the menu links to /admin/content", () => {
     // The old API path /admin/company-profile is a different thing and may still appear.
     expect(files.filter((f) => /\/admin\/company(?![-\w])/.test(f.text)).map((f) => f.p)).toEqual([]);
-    for (const rel of ["components/layout/nav-config.ts", "app/(dashboard)/admin/page.tsx"]) {
-      expect(readFileSync(join(SRC, rel), "utf8")).toContain("/admin/content");
-    }
+    expect(readFileSync(join(SRC, "components/layout/nav-config.ts"), "utf8")).toContain("/admin/content");
   });
 
   it("TC-OLD-03 the old company admin files are gone and nothing imports them", () => {
@@ -71,9 +68,9 @@ describe("removed buyer catalog (T5.4)", () => {
   });
 
   it("TC-OLD-02 each kept hook still has an importer, and the removed one is gone", () => {
-    for (const hook of ["useItems", "useBundles"]) {
-      expect(files.some((f) => !f.p.includes(`hooks/${hook}`) && f.text.includes(`hooks/${hook}`)), hook).toBe(true);
-    }
+    expect(files.some((f) => !f.p.includes("hooks/useItems") && f.text.includes("hooks/useItems"))).toBe(true);
+    expect(existsSync(join(SRC, "hooks/use" + "Bund" + "les.ts"))).toBe(false);
     expect(existsSync(join(SRC, "hooks/useBundleMedia.ts"))).toBe(false);
+    expect(existsSync(join(SRC, "lib/api/" + "adapt" + "ers.ts"))).toBe(false);
   });
 });

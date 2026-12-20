@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Invoice } from "@/lib/api/adapters";
+type Invoice = { orderId: string; invoiceUrl: string };
 
 export const invoiceKeys = {
   all: ["invoices"] as const,

@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth/session";
 
 export default async function AdminCustomRequests() {
   await requireAdmin();
-  const token = getAccessToken();
+  const token = await getAccessToken();
   const res = await backendFetch("/custom-requests?status=submitted", {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });

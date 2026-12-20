@@ -6,7 +6,7 @@ import { formatRupiah } from "@/components/shared/Price";
 
 export default async function OrdersPage() {
   await requireSession();
-  const token = getAccessToken();
+  const token = await getAccessToken();
   const res = await backendFetch("/orders", { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   const body = res.ok ? await res.json() : { data: [] };
   const orders = (body.data ?? []) as { id: string; order_no: string; status: string; total_amount: number; ship_by: string }[];

@@ -408,7 +408,7 @@ export const en = {
     moreTitle: "More",
     breadcrumb: "Breadcrumb",
     detail: "Detail",
-    groups: { sell: "Sell", catalog: "Catalog", money: "Money", site: "Site", admin: "Admin" },
+    groups: { sell: "Sell", catalog: "Catalog", money: "Money", team: "Team", site: "Site", admin: "Admin" },
     labels: {
       admin: "Admin",
       dashboard: "Dashboard",
@@ -424,7 +424,7 @@ export const en = {
       about: "About us",
       new: "New",
     } as Record<string, string>,
-    nav: { dashboard: "Dashboard", shop: "Belanja", orders: "Orders", customRequests: "Custom requests", fulfillment: "Fulfillment", imports: "Imports", products: "Products", items: "Items", stock: "Stock", racks: "Racks", financial: "Financial", content: "Content" },
+    nav: { dashboard: "Dashboard", shop: "Belanja", orders: "Orders", customRequests: "Custom requests", fulfillment: "Fulfillment", imports: "Imports", products: "Products", items: "Items", stock: "Stock", racks: "Racks", financial: "Financial", content: "Content", tasks: "Tasks", reminders: "Reminders", team: "Team", settings: "Settings" },
   },
 
   table: {

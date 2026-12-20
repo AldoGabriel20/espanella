@@ -4,7 +4,7 @@ import { getAccessToken } from "@/lib/auth/cookies";
 
 export default async function CustomRequestStatus({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const token = getAccessToken();
+  const token = await getAccessToken();
   if (!token) return <p className="px-4 py-10">Masuk untuk melihat permintaan ini.</p>;
   const res = await backendFetch(`/custom-requests/${id}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) return <p className="px-4 py-10">Permintaan tidak ditemukan.</p>;

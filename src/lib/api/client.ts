@@ -38,7 +38,7 @@ export async function apiFetch<T = unknown>(
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
-  const accessToken = getAccessToken();
+  const accessToken = await getAccessToken();
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
 
   const res = await backendFetch(path, {

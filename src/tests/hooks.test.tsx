@@ -49,7 +49,6 @@ const itemFixture: Item = {
   name: "Premium Dates",
   description: null,
   stock: 100,
-  reservedStock: 20,
   availableStock: 80,
   unit: "box",
   price: 0,

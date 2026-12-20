@@ -87,17 +87,17 @@ export function DashboardClient({ user }: DashboardClientProps) {
   const { data: summary, isLoading: summaryLoading } = useAdminSummary({ enabled: isAdmin });
   const { data: company } = useCompanyProfile({ enabled: !isAdmin });
 
-  const totalItems = summary?.totalItems ?? 0;
-  const totalBundles = summary?.totalBundles ?? 0;
-  const totalOrders = isAdmin ? (summary?.totalOrders ?? orders.length) : orders.length;
+  const totalItems = 0;
+  const totalBundles = 0;
+  const totalOrders = orders.length;
   const pendingOrdersCount = isAdmin
-    ? (summary?.pendingOrders ?? 0)
+    ? (summary?.orders.pending ?? 0)
     : orders.filter((o) => o.status === "pending").length;
 
   const metricsLoading = isAdmin ? summaryLoading : ordersLoading;
 
-  const lowStockCount = summary?.lowStockItems ?? 0;
-  const lowStockThreshold = summary?.lowStockThreshold ?? 5; // fallback when the summary has no threshold
+  const lowStockCount = (summary?.low_stock.finished ?? 0) + (summary?.low_stock.raw ?? 0);
+  const lowStockThreshold = 5;
   const recentOrders = orders.slice(0, 5);
 
   const greeting = () => {

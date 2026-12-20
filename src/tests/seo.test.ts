@@ -217,42 +217,42 @@ describe("metadata", () => {
 
   it("TC-MET-02 a product uses its name, short description, image and canonical", async () => {
     installPublicApi({ detail: { claret: publicDetail("claret"), bare: publicDetail("bare", { primary_image: null, images: [] }) } });
-    const m = await productMeta({ params: { slug: "claret" } });
+    const m = await productMeta({ params: Promise.resolve({ slug: "claret" }) });
     expect(m.title).toBe("CLARET");
     expect(m.description).toBe("Kotak kado hangat");
     expect(m.alternates?.canonical).toBe(`${SITE}/shop/claret`);
     expect(m.openGraph).toMatchObject({ images: ["https://storage.test/p-1.jpg"] });
-    const bare = await productMeta({ params: { slug: "bare" } });
+    const bare = await productMeta({ params: Promise.resolve({ slug: "bare" }) });
     expect(bare.openGraph).toMatchObject({ images: [`${SITE}/opengraph-image`] }); // the default card
     expect(bare.twitter).toMatchObject({ images: [`${SITE}/opengraph-image`] });
-    const missing = await productMeta({ params: { slug: "nope" } });
+    const missing = await productMeta({ params: Promise.resolve({ slug: "nope" }) });
     expect(missing).toMatchObject({ title: id.pdp.notFoundTitle, robots: { index: false } });
     installPublicApi({ detail: { boom: 500 as never } });
-    expect(await productMeta({ params: { slug: "boom" } })).toMatchObject({ robots: { index: false } });
+    expect(await productMeta({ params: Promise.resolve({ slug: "boom" }) })).toMatchObject({ robots: { index: false } });
   });
 
-  it("TC-MET-03 shop: plain and paged are indexable, filtered and searched are noindex with canonical /shop", () => {
-    const m = (sp: Record<string, string>) => shopMeta({ searchParams: sp });
-    expect(m({}).alternates?.canonical).toBe(`${SITE}/shop`);
-    expect(m({}).robots).toBeUndefined();
-    expect(m({ page: "2" }).alternates?.canonical).toBe(`${SITE}/shop?page=2`);
-    expect(m({ page: "2" }).robots).toBeUndefined();
+  it("TC-MET-03 shop: plain and paged are indexable, filtered and searched are noindex with canonical /shop", async () => {
+    const m = (sp: Record<string, string>) => shopMeta({ searchParams: Promise.resolve(sp) });
+    expect((await m({})).alternates?.canonical).toBe(`${SITE}/shop`);
+    expect((await m({})).robots).toBeUndefined();
+    expect((await m({ page: "2" })).alternates?.canonical).toBe(`${SITE}/shop?page=2`);
+    expect((await m({ page: "2" })).robots).toBeUndefined();
     for (const sp of [{ type: "hamper" }, { tag: "sale", page: "2" }, { q: "a", page: "3" }, { sort: "price" }, { available: "1" }] as Record<string, string>[]) {
-      expect(m(sp).robots).toEqual({ index: false, follow: true });
-      expect(m(sp).alternates?.canonical).toBe(`${SITE}/shop`);
+      expect((await m(sp)).robots).toEqual({ index: false, follow: true });
+      expect((await m(sp)).alternates?.canonical).toBe(`${SITE}/shop`);
     }
-    expect(m({ type: "bogus", page: "abc" }).robots).toBeUndefined(); // bad values are just defaults
+    expect((await m({ type: "bogus", page: "abc" })).robots).toBeUndefined(); // bad values are just defaults
   });
 
-  it("TC-MET-05 the public titles and descriptions are Indonesian; the root keeps its own", () => {
-    expect(shopMeta({ searchParams: {} }).title).toBe("Belanja");
-    expect(shopMeta({ searchParams: {} }).description).toBe(id.shop.metaDescription);
+  it("TC-MET-05 the public titles and descriptions are Indonesian; the root keeps its own", async () => {
+    expect((await shopMeta({ searchParams: Promise.resolve({}) })).title).toBe("Belanja");
+    expect((await shopMeta({ searchParams: Promise.resolve({}) })).description).toBe(id.shop.metaDescription);
     expect(String((rootMeta().title as { default: string }).default)).toBeTruthy();
   });
 
   it("TC-MET-06 a name with quotes and angle brackets stays a plain string", async () => {
     installPublicApi({ detail: { x: publicDetail("x", { name: 'A "B" <i>', short_description: null, description: null }) } });
-    const m = await productMeta({ params: { slug: "x" } });
+    const m = await productMeta({ params: Promise.resolve({ slug: "x" }) });
     expect(m.title).toBe('A "B" <i>');
     expect(m.description).toBe(id.pdp.metaFallback);
   });
@@ -290,8 +290,8 @@ describe("cache tags", () => {
   it("TC-TAG-01 every public call has revalidate 60 and a tag", async () => {
     const { calls } = installPublicApi({ list: products(3), banners: [], tags: { featured: products(1) }, detail: { claret: publicDetail("claret") } });
     await LandingPage();
-    await ShopPage({ searchParams: {} });
-    await ProductPage({ params: { slug: "claret" } });
+    await ShopPage({ searchParams: Promise.resolve({}) });
+    await ProductPage({ params: Promise.resolve({ slug: "claret" }) });
     await PublicLayout({ children: null });
     await sitemap();
     const paths = new Set(calls.map((c) => c.path.replace(/\/claret$/, "/:slug")));

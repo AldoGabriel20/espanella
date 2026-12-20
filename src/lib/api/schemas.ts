@@ -273,12 +273,16 @@ export const UpdateOrderStatusRequestSchema = z.object({
 // ─── Admin Summary (snake_case) ───────────────────────────────────────────────
 
 export const RawAdminSummarySchema = z.object({
-  total_items: z.number().int().min(0),
-  total_bundles: z.number().int().min(0),
-  total_orders: z.number().int().min(0),
-  pending_orders: z.number().int().min(0),
-  low_stock_items: z.number().int().min(0),
-  low_stock_threshold: z.number().int().min(0),
+  orders: z.object({
+    pending: z.number(), confirmed: z.number(), packing: z.number(), packed: z.number(),
+    overdue: z.number(), due_today: z.number(), due_soon: z.number(),
+  }),
+  custom_requests_waiting: z.number(),
+  unmatched_settlements: z.number(),
+  awaiting_settlement_orders: z.number(),
+  low_stock: z.object({ finished: z.number(), raw: z.number() }),
+  my_tasks_open: z.number(),
+  sales: z.array(z.object({ product_id: z.string(), name: z.string(), sold: z.number(), quota: z.number(), percent: z.number() })),
 });
 export type RawAdminSummary = z.infer<typeof RawAdminSummarySchema>;
 

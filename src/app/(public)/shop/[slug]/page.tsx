@@ -14,8 +14,9 @@ import { social } from "@/lib/seo";
 
 export const revalidate = 60;
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const res = await getProduct(params.slug); // the page asks for the same URL, so Next shares the answer
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const res = await getProduct(slug); // the page asks for the same URL, so Next shares the answer
   if (res.status !== "ok") return { title: id.pdp.notFoundTitle, robots: { index: false } };
   const p = res.product;
   const description = p.short_description || p.description || id.pdp.metaFallback;
@@ -29,8 +30,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 // Pages are built on the first visit, so a backend outage never fails the build.
 export const generateStaticParams = () => [];
 
-export default async function ProductPage({ params }: { params: { slug: string } }) {
-  const [res, store] = await Promise.all([getProduct(params.slug), getStore()]);
+export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [res, store] = await Promise.all([getProduct(slug), getStore()]);
   if (res.status === "notfound") notFound();
   if (res.status === "error") return <ShopError message={id.pdp.error} href="/shop" label={id.pdp.back} />;
   const p = res.product;

@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Order Detail",
 };
 
-export default function OrderDetailPage({ params }: { params: { id: string } }) {
-  return <OrderDetailClient id={params.id} />;
+export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <OrderDetailClient id={id} />;
 }

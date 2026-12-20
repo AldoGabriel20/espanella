@@ -7,7 +7,7 @@ import { AdminOrderActions } from "@/features/orders/AdminOrderActions";
 export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const token = getAccessToken();
+  const token = await getAccessToken();
   const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
   const res = await backendFetch(`/orders/${id}`, { headers });
   if (!res.ok) return <p>Pesanan tidak ditemukan.</p>;

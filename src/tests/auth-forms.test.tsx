@@ -70,6 +70,7 @@ describe("LoginForm", () => {
     ["buyer", "/dashboard"],
     ["admin", "/admin"],
     ["super", "/admin"],
+    ["super_admin", "/admin"],
   ])("TC-UI-01 sends a %s to %s", async (role, to) => {
     fetchMock.mockResolvedValue(loginAs(role));
     render(<LoginForm />);

@@ -44,7 +44,6 @@ export type Item = {
   name: string;
   description: string | null;
   stock: number;
-  reservedStock: number;
   availableStock: number;
   unit: string;
   price: number;
@@ -94,7 +93,6 @@ export type Bundle = {
   description: string | null;
   price: number;
   stock: number;
-  reservedStock: number;
   availableStock: number;
   primaryImageUrl: string | null;
   hasVideo: boolean;
@@ -172,12 +170,13 @@ export type PaginatedResponse<T> = {
 
 // Admin summary
 export type AdminSummary = {
-  totalItems: number;
-  totalBundles: number;
-  totalOrders: number;
-  pendingOrders: number;
-  lowStockItems: number;
-  lowStockThreshold: number;
+  orders: { pending: number; confirmed: number; packing: number; packed: number; overdue: number; due_today: number; due_soon: number };
+  custom_requests_waiting: number;
+  unmatched_settlements: number;
+  awaiting_settlement_orders: number;
+  low_stock: { finished: number; raw: number };
+  my_tasks_open: number;
+  sales: { product_id: string; name: string; sold: number; quota: number; percent: number }[];
 };
 
 // Notification types

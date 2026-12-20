@@ -1,0 +1,11 @@
+title = "Hachi and Lota web gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Build output and dependencies are not source secrets."
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.next/''',
+]

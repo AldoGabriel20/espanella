@@ -12,11 +12,12 @@ import Link from "next/link";
 // The page reads searchParams, so it renders per request. Its data still comes from the 60 second data cache.
 export const revalidate = 60;
 
-type Props = { searchParams: Record<string, string | string[] | undefined> };
+type Search = Record<string, string | string[] | undefined>;
+type Props = { searchParams: Promise<Search> };
 
 /** The plain list and its numbered pages are indexable. Any filter, search or sort is `noindex, follow` and points at `/shop`. */
-export function generateMetadata({ searchParams }: Props): Metadata {
-  const p = parseParams(searchParams);
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const p = parseParams(await searchParams);
   const filtered = hasFilters(p) || p.sort !== DEFAULTS.sort;
   return {
     title: id.shop.metaTitle,
@@ -27,7 +28,7 @@ export function generateMetadata({ searchParams }: Props): Metadata {
 }
 
 export default async function ShopPage({ searchParams }: Props) {
-  const params = parseParams(searchParams);
+  const params = parseParams(await searchParams);
   const list = await loadShop(params);
 
   return (

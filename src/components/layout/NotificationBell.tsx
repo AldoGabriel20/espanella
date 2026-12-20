@@ -10,7 +10,8 @@ import type { AdminSummary } from "@/types";
 async function fetchSummary(): Promise<AdminSummary> {
   const res = await fetch("/api/admin/summary");
   if (!res.ok) throw new Error("Failed to fetch summary");
-  return res.json();
+  const body = await res.json();
+  return body.data;
 }
 
 /**
@@ -25,7 +26,7 @@ export function NotificationBell() {
     staleTime: 0,
   });
 
-  const pendingOrders = data?.pendingOrders ?? 0;
+  const pendingOrders = data?.orders?.pending ?? 0;
 
   // Play a subtle notification sound when the count increases.
   const prevCountRef = useRef<number>(pendingOrders);
