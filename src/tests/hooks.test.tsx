@@ -9,7 +9,7 @@ import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useItems, useCreateItem, useDeleteItem } from "@/hooks/useItems";
+import { useItems } from "@/hooks/useItems";
 import { useOrders, useUpdateOrderStatus } from "@/hooks/useOrders";
 import type { Item, Order } from "@/types";
 
@@ -122,81 +122,6 @@ describe("useItems", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect((result.current.error as Error).message).toBe("Unauthorized");
-  });
-});
-
-// ─── useCreateItem ────────────────────────────────────────────────────────────
-
-describe("useCreateItem", () => {
-  it("calls POST /api/catalog/items with correct body", async () => {
-    mockFetch(itemFixture);
-    const { Wrapper } = makeWrapper();
-    const { result } = renderHook(() => useCreateItem(), { wrapper: Wrapper });
-
-    const input = { name: "Premium Dates", stock: 100, unit: "box", price: 0 };
-    result.current.mutate(input);
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      "/api/catalog/items",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify(input),
-      })
-    );
-  });
-
-  it("returns created item as data", async () => {
-    mockFetch(itemFixture);
-    const { Wrapper } = makeWrapper();
-    const { result } = renderHook(() => useCreateItem(), { wrapper: Wrapper });
-
-    result.current.mutate({ name: "Premium Dates", stock: 100, unit: "box", price: 0 });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual(itemFixture);
-  });
-
-  it("enters error state when POST fails", async () => {
-    mockFetch({ message: "Item name already exists" }, 409);
-    const { Wrapper } = makeWrapper();
-    const { result } = renderHook(() => useCreateItem(), { wrapper: Wrapper });
-
-    result.current.mutate({ name: "Dupe", stock: 0, unit: "kg", price: 0 });
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect((result.current.error as Error).message).toBe("Item name already exists");
-  });
-});
-
-// ─── useDeleteItem ────────────────────────────────────────────────────────────
-
-describe("useDeleteItem", () => {
-  it("calls DELETE /api/catalog/items/:id", async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 204,
-      json: () => Promise.resolve({}),
-    } as Response);
-    const { Wrapper } = makeWrapper();
-    const { result } = renderHook(() => useDeleteItem(), { wrapper: Wrapper });
-
-    result.current.mutate("item-1");
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      "/api/catalog/items/item-1",
-      expect.objectContaining({ method: "DELETE" })
-    );
-  });
-
-  it("enters error state when DELETE fails", async () => {
-    mockFetch({ message: "Item not found" }, 404);
-    const { Wrapper } = makeWrapper();
-    const { result } = renderHook(() => useDeleteItem(), { wrapper: Wrapper });
-
-    result.current.mutate("item-999");
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect((result.current.error as Error).message).toBe("Item not found");
   });
 });
 

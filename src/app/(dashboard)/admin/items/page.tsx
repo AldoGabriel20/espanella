@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
-import { AdminItemsClient } from "@/components/admin/AdminItemsClient";
+import { Suspense } from "react";
+import { ItemsPage } from "@/features/inventory/components/ItemsPage";
+import { en } from "@/content/en";
 
 export const metadata: Metadata = {
-  title: "Manage Items",
+  title: en.items.metaTitle,
 };
 
 export default function AdminItemsPage() {
-  return <AdminItemsClient />;
+  return (
+    <Suspense>
+      <ItemsPage />
+    </Suspense>
+  );
 }

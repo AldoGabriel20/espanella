@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { Item, PaginatedResponse } from "@/types";
 import type { ItemsListParams } from "@/lib/api/items";
 
@@ -54,72 +54,5 @@ export function useItem(id: string) {
     queryKey: itemKeys.detail(id),
     queryFn: () => fetchItemById(id),
     enabled: !!id,
-  });
-}
-
-// ─── Mutation types ───────────────────────────────────────────────────────────
-
-export type CreateItemInput = { name: string; description?: string; stock: number; unit: string; price: number };
-export type UpdateItemInput = Partial<CreateItemInput>;
-
-// ─── Mutation hooks ───────────────────────────────────────────────────────────
-
-export function useCreateItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (data: CreateItemInput): Promise<Item> => {
-      const res = await fetch("/api/catalog/items", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Failed to create item" }));
-        throw Object.assign(new Error(err.message ?? "Failed to create item"), { status: res.status });
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: itemKeys.all });
-    },
-  });
-}
-
-export function useUpdateItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: UpdateItemInput }): Promise<Item> => {
-      const res = await fetch(`/api/catalog/items/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Failed to update item" }));
-        throw Object.assign(new Error(err.message ?? "Failed to update item"), { status: res.status });
-      }
-      return res.json();
-    },
-    onSuccess: (_data, { id }) => {
-      queryClient.invalidateQueries({ queryKey: itemKeys.all });
-      queryClient.invalidateQueries({ queryKey: itemKeys.detail(id) });
-    },
-  });
-}
-
-export function useDeleteItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string): Promise<void> => {
-      const res = await fetch(`/api/catalog/items/${id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Failed to delete item" }));
-        throw Object.assign(new Error(err.message ?? "Failed to delete item"), { status: res.status });
-      }
-    },
-    onSuccess: (_data, id) => {
-      queryClient.removeQueries({ queryKey: itemKeys.detail(id) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all });
-    },
   });
 }
