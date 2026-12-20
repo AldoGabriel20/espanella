@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Tag, isTagName } from "@/components/shared/Tag";
 import { id } from "@/content/id";
@@ -9,8 +10,21 @@ import { ProductGallery } from "@/features/shop/components/ProductGallery";
 import { ProductRow } from "@/features/shop/components/ProductRow";
 import { ShareButton } from "@/features/shop/components/ShareButton";
 import { ShopError } from "@/features/shop/components/ShopError";
+import { social } from "@/lib/seo";
 
 export const revalidate = 60;
+
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const res = await getProduct(params.slug); // the page asks for the same URL, so Next shares the answer
+  if (res.status !== "ok") return { title: id.pdp.notFoundTitle, robots: { index: false } };
+  const p = res.product;
+  const description = p.short_description || p.description || id.pdp.metaFallback;
+  return {
+    title: p.name,
+    description,
+    ...social({ title: p.name, description, path: `/shop/${encodeURIComponent(p.slug)}`, image: p.primary_image?.url ?? p.images[0]?.url }),
+  };
+}
 
 // Pages are built on the first visit, so a backend outage never fails the build.
 export const generateStaticParams = () => [];

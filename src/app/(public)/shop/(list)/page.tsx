@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { id } from "@/content/id";
 import { loadShop } from "@/features/shop/list";
-import { parseParams, shopHref } from "@/features/shop/params";
+import { DEFAULTS, hasFilters, parseParams, shopHref } from "@/features/shop/params";
+import { social } from "@/lib/seo";
 import { Pagination } from "@/features/shop/components/Pagination";
 import { ProductCard } from "@/features/shop/components/ProductCard";
 import { ShopError } from "@/features/shop/components/ShopError";
@@ -11,9 +12,19 @@ import Link from "next/link";
 // The page reads searchParams, so it renders per request. Its data still comes from the 60 second data cache.
 export const revalidate = 60;
 
-export const metadata: Metadata = { title: id.shop.metaTitle };
-
 type Props = { searchParams: Record<string, string | string[] | undefined> };
+
+/** The plain list and its numbered pages are indexable. Any filter, search or sort is `noindex, follow` and points at `/shop`. */
+export function generateMetadata({ searchParams }: Props): Metadata {
+  const p = parseParams(searchParams);
+  const filtered = hasFilters(p) || p.sort !== DEFAULTS.sort;
+  return {
+    title: id.shop.metaTitle,
+    description: id.shop.metaDescription,
+    ...social({ title: id.shop.metaTitle, description: id.shop.metaDescription, path: !filtered && p.page > 1 ? `/shop?page=${p.page}` : "/shop" }),
+    ...(filtered && { robots: { index: false, follow: true } }),
+  };
+}
 
 export default async function ShopPage({ searchParams }: Props) {
   const params = parseParams(searchParams);

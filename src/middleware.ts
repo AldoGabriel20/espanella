@@ -16,6 +16,7 @@ const SKIP_REFRESH_PREFIXES = [
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/auth/refresh",
+  "/api/revalidate", // called by the backend with its own secret, no session
 ];
 
 function isProtectedPage(pathname: string): boolean {

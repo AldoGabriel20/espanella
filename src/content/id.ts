@@ -154,6 +154,7 @@ export const id = {
   },
   landing: {
     metaTitle: "Hamper dan kado dibuat dengan cinta",
+    metaDescription: "Hamper dan kado buatan tangan dari Hachi & Lota, dikirim ke seluruh Indonesia.",
     pageTitle: "Hachi & Lota: hamper dan kado dibuat dengan cinta",
     heroRegion: "Banner utama",
     slide: (n: number, total: number) => `Slide ${n} dari ${total}`,
@@ -190,6 +191,7 @@ export const id = {
 
   shop: {
     metaTitle: "Belanja",
+    metaDescription: "Pilih hamper dan kado buatan tangan dari Hachi & Lota.",
     title: "Belanja",
     filters: "Filter produk",
     type: "Jenis",
@@ -236,6 +238,7 @@ export const id = {
     error: "Produk belum bisa dimuat.",
     back: "Kembali ke toko",
     notFoundTitle: "Produk tidak ditemukan",
+    metaFallback: "Hamper dan kado buatan tangan dari Hachi & Lota.",
     buyBar: "Beli produk ini",
   },
 };

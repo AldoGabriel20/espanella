@@ -3,6 +3,7 @@
  * client IP, and error responses in the file 04 shape.
  */
 
+import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 
 // First path segments the browser may reach through the proxy (file 04).
@@ -50,6 +51,13 @@ export function errorResponse(status: number, code: string, message: string): Ne
     { error: { code, message, request_id: crypto.randomUUID() } },
     { status, headers: { "Cache-Control": "no-store" } }
   );
+}
+
+/** Constant-time string compare. A length difference returns early, which only reveals the length. */
+export function secretMatches(given: string, expected: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function badOrigin(): NextResponse {

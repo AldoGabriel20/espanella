@@ -3,6 +3,7 @@ import { BannerPlaceholder } from "@/components/shared/ImagePlaceholder";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { id } from "@/content/id";
+import { social } from "@/lib/seo";
 import { getBanners, getStore, listProducts } from "@/features/shop/api";
 import { HeroSlider } from "@/features/shop/components/HeroSlider";
 import { ProductRow } from "@/features/shop/components/ProductRow";
@@ -11,7 +12,11 @@ import { ContactStrip, CustomHamperCard, HowItWorks, StoryBand, TrustStrip } fro
 // Static page, refreshed within 60 seconds (and at once when the backend calls /api/revalidate).
 export const revalidate = 60;
 
-export const metadata: Metadata = { title: { absolute: id.landing.pageTitle } };
+export const generateMetadata = (): Metadata => ({
+  title: { absolute: id.landing.pageTitle },
+  description: id.landing.metaDescription,
+  ...social({ title: id.landing.pageTitle, description: id.landing.metaDescription, path: "/" }),
+});
 
 const row = async (tag: "featured" | "new" | "sale") => (await listProducts({ tag, limit: 8 }))?.products ?? [];
 

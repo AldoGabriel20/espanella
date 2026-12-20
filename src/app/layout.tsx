@@ -6,6 +6,7 @@ import { QueryProvider } from "@/components/providers/QueryProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { themeScript } from "@/components/theme/theme-script";
 import { APP_NAME } from "@/lib/utils/app-config";
+import { siteUrl } from "@/lib/seo";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -26,13 +27,14 @@ const display = Cormorant_Garamond({
   preload: false,
 });
 
-export const metadata: Metadata = {
+export const generateMetadata = (): Metadata => ({
+  metadataBase: new URL(siteUrl()),
   title: {
     default: APP_NAME,
     template: `%s | ${APP_NAME}`,
   },
   description: "Premium hampers catalog and order management",
-};
+});
 
 export default function RootLayout({
   children,
