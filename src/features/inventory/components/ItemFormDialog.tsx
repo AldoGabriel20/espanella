@@ -19,7 +19,7 @@ import {
   type Item,
   type ItemFormValues,
 } from "../schemas";
-import { FailureNote, FormField, touch } from "./fields";
+import { FailureNote, FormField, touch } from "@/components/shared/form-fields";
 
 type Props = {
   /** Present means edit. Absent means create. */

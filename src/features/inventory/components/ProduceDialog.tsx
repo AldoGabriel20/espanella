@@ -11,7 +11,7 @@ import { en } from "@/content/en";
 import { asFailure, type ApiFailure } from "../api";
 import { useProduceItem } from "../hooks";
 import { produceBody, produceSchema, type Item, type ProduceResult, type ProduceValues } from "../schemas";
-import { FailureNote, FormField, touch } from "./fields";
+import { FailureNote, FormField, touch } from "@/components/shared/form-fields";
 
 type Props = {
   item: Item;

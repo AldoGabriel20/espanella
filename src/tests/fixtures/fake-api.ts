@@ -50,3 +50,27 @@ export function withDefaults(api: FakeApi) {
   api.on("GET", /\/api\/admin\/items\/[^/]+\/stock-movements/, envelope([movement], { limit: 10, next_cursor: null }));
   return api;
 }
+
+import { banner, fin1, fin2, productDetail, productDetail2, productRow, productRow2, store } from "./products";
+
+/** Routes that answer like the Go API for the products screens. */
+export function withProductDefaults(api: FakeApi) {
+  api.on("GET", "/api/admin/products", () => json({ data: [productRow, productRow2], meta: { total: 2, limit: 20, offset: 0 } }));
+  api.on("GET", "/api/admin/products/prod-1", envelope(productDetail));
+  api.on("GET", "/api/admin/products/prod-2", envelope(productDetail2));
+  api.on("GET", "/api/admin/items", () => json(listOf([fin1, fin2])));
+  return api;
+}
+
+/** Routes that answer like the Go API for banners and the store profile. */
+export function withContentDefaults(api: FakeApi) {
+  api.on("GET", "/api/admin/banners", () =>
+    json(envelope([
+      banner("ban-1", { title: "Christmas", starts_at: "2026-12-20T00:00:00+07:00", ends_at: "2026-12-31T23:59:00+07:00", sort_order: 0 }),
+      banner("ban-2", { title: "New in", subtitle: null, cta_label: null, cta_url: null, image_url: "https://storage.test/b2.jpg", sort_order: 1 }),
+      banner("ban-3", { title: "Sale", is_active: false, sort_order: 2 }),
+    ]))
+  );
+  api.on("GET", "/api/admin/store", envelope(store));
+  return api;
+}

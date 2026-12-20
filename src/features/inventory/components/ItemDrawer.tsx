@@ -16,7 +16,7 @@ import { useItem, useItemMovements } from "../hooks";
 import type { Item } from "../schemas";
 import { ItemActions } from "./ItemActions";
 import { RecipeEditor } from "./RecipeEditor";
-import { FailureNote, touch } from "./fields";
+import { FailureNote, touch } from "@/components/shared/form-fields";
 
 const t = en.drawer;
 

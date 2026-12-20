@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { en } from "@/content/en";
-import type { ApiFailure } from "../api";
+import type { ApiFailure } from "@/lib/api/admin-http";
 
 /** 44 px controls on phones, normal height from md (file 06 section 4). */
 export const touch = "h-11 md:h-10";

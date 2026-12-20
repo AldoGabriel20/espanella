@@ -7,7 +7,7 @@ import { en } from "@/content/en";
 import { asFailure, type ApiFailure } from "../api";
 import { useDeleteItem, useUpdateItem } from "../hooks";
 import type { Item } from "../schemas";
-import { FailureNote, touch } from "./fields";
+import { FailureNote, touch } from "@/components/shared/form-fields";
 
 type Props = {
   item: Item;

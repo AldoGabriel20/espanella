@@ -16,10 +16,10 @@ const adminCards = [
     href: "/admin/items",
   },
   {
-    title: "Bundles",
-    description: "Define and manage hamper bundle compositions.",
+    title: "Products",
+    description: "Manage the hampers and single products shown in the shop.",
     icon: PackageOpen,
-    href: "/admin/bundles",
+    href: "/admin/products",
   },
   {
     title: "Orders",
@@ -46,10 +46,10 @@ const adminCards = [
     href: "/admin/financial",
   },
   {
-    title: "Company Profile",
-    description: "Edit brand info, hero images, and contact details.",
+    title: "Content",
+    description: "Manage the landing page banners and the store profile.",
     icon: Building2,
-    href: "/admin/company",
+    href: "/admin/content",
   },
 ];
 

@@ -14,7 +14,7 @@ import {
   type Item,
   type RecipeDraftLine,
 } from "../schemas";
-import { FailureNote, selectClass, touch } from "./fields";
+import { FailureNote, selectClass, touch } from "@/components/shared/form-fields";
 
 const t = en.recipe;
 

@@ -11,7 +11,7 @@ import { en } from "@/content/en";
 import { asFailure, type ApiFailure } from "../api";
 import { useAdjustItem } from "../hooks";
 import { adjustBody, adjustDelta, adjustSchema, type AdjustValues, type Item } from "../schemas";
-import { FailureNote, FormField, selectClass, touch } from "./fields";
+import { FailureNote, FormField, selectClass, touch } from "@/components/shared/form-fields";
 
 type Props = {
   item: Item;

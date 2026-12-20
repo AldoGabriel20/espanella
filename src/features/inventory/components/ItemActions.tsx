@@ -10,7 +10,7 @@ import { AdjustDialog } from "./AdjustDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { ItemFormDialog } from "./ItemFormDialog";
 import { ProduceDialog } from "./ProduceDialog";
-import { touch } from "./fields";
+import { touch } from "@/components/shared/form-fields";
 
 type Kind = "adjust" | "produce" | "edit" | "delete";
 

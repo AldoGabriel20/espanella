@@ -54,12 +54,12 @@ const adminSection: NavSection = {
   links: [
     { title: "Overview", href: "/admin", icon: BarChart3 },
     { title: "Items", href: "/admin/items", icon: Boxes },
-    { title: "Bundles", href: "/admin/bundles", icon: PackageOpen },
+    { title: "Products", href: "/admin/products", icon: PackageOpen },
     { title: "Orders", href: "/admin/orders", icon: ShoppingBag },
     { title: "Fulfillment", href: "/admin/fulfillment", icon: Truck },
     { title: "Stock Audit", href: "/admin/stock", icon: BarChart3 },
     { title: "Financial", href: "/admin/financial", icon: Wallet },
-    { title: "Company Profile", href: "/admin/company", icon: Building2 },
+    { title: "Content", href: "/admin/content", icon: Building2 },
   ],
 };
 

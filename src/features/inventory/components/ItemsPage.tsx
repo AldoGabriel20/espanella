@@ -19,7 +19,7 @@ import type { Item } from "../schemas";
 import { ItemActions } from "./ItemActions";
 import { ItemDrawer } from "./ItemDrawer";
 import { ItemFormDialog } from "./ItemFormDialog";
-import { FailureNote, selectClass, touch } from "./fields";
+import { FailureNote, selectClass, touch } from "@/components/shared/form-fields";
 
 const PAGE_SIZE = 20;
 const t = en.items;
